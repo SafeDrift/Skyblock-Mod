@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 — Visual polish + isolated backend deployment
+- Redrawn 512px SafeDrift shield mark, compact centered workspace, local player skin, level and progress cards, matching navigation icons, compact connection badge.
+- Optional short page transitions and three saved UI size choices; no changes to Minecraft global GUI scale.
+- Catalog-scoped completion metrics and independent upstream metadata workers, readiness flags, bounded HTTP worker capacity and isolated Ubuntu systemd installer.
+- Owner-approved HTTPS endpoint mod-api.safedrift.net is built in; a separate Cloudflare Tunnel route and owner pairing are required before live tracking works. Public tracking remains disabled until the approved registered application key is configured.
+
 ## 0.1.5 — Component-based UI
 - Introduce Kotlin and the upstream GuiLib 0.12.18 (Minecraft 26.3), bundled without modification.
 - Build an original dark/cyan SafeDrift workspace with Inter typography, rounded cards, flexible layout, animated hover states, native items and scrollable pages.

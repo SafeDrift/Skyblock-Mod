@@ -18,6 +18,10 @@ public final class ProfileConnectionTest {
         if(invalid.serviceAvailable())throw new AssertionError("Non-HTTPS endpoint must be rejected");
         if(legacy.preferencesJson().contains("endpoint")||legacy.preferencesJson().contains("example.invalid"))
             throw new AssertionError("Service credentials/address must not be persisted in preferences");
+        if(blank.workspaceSize()!=100||!blank.motion)throw new AssertionError("Default appearance incorrect");
+        Config size=Config.fromSources("{\"workspaceSize\":115,\"motion\":false}",published);
+        if(size.workspaceSize()!=115||size.motion)throw new AssertionError("Appearance preferences not retained");
+        if(Config.fromSources("{\"workspaceSize\":900}",published).workspaceSize()!=100)throw new AssertionError("Invalid scale should safely reset");
         System.out.println("Automatic connection, legacy migration, privacy and publisher URL assertions passed");
     }
 }

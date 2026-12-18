@@ -34,7 +34,7 @@ final class TrackerClient {
             try {
                 URI url=development?OwnerDevelopmentClient.route(base,"profile"):URI.create(base+"?player="+URLEncoder.encode(player,StandardCharsets.UTF_8));
                 HttpRequest.Builder builder=HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(65)).header("Accept","application/json")
-                    .header("User-Agent","SafeDrift-Mod/0.1.5");
+                    .header("User-Agent","SafeDrift-Mod/0.1.6");
                 if(development)builder.header("Authorization","Bearer "+ownerToken);
                 HttpRequest req=builder.GET().build();
                 HttpResponse<InputStream> response=http.send(req,HttpResponse.BodyHandlers.ofInputStream());

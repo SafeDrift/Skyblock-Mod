@@ -1,0 +1,34 @@
+[Unit]
+Description=SafeDrift independent SkyBlock Mod data service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=safedrift-mod
+Group=safedrift-mod
+WorkingDirectory=/opt/safedrift-mod/current
+EnvironmentFile=/etc/safedrift-mod/service.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/safedrift-mod/current/service.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+StateDirectory=safedrift-mod
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/safedrift-mod
+
+[Install]
+WantedBy=multi-user.target

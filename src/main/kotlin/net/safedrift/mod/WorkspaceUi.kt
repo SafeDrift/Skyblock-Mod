@@ -27,7 +27,7 @@ private enum class Page(val label: String, val description: String) {
 private fun Page.section() = name.lowercase(Locale.ROOT)
 private fun workspaceScale(mc: Minecraft): Float {
     val window = mc.window
-    return minOf(window.width / 800f, window.height / 470f).coerceIn(0.5f, 4f)
+    return (minOf(window.width / 850f, window.height / 510f) * SafeDriftClient.config.workspaceSize() / 100f).coerceIn(0.5f, 4.5f)
 }
 private fun account() = SafeDriftClient.username(Minecraft.getInstance())
 private fun isOwner() = OwnerDevelopmentClient.owner(account())
@@ -44,7 +44,7 @@ private fun status(): String {
 private data class View(
     val account: String, val data: TrackerData.Snapshot?, val status: String, val loading: Boolean,
     val owner: Boolean, val paired: Boolean, val devStatus: String, val devMessage: String,
-    val devBusy: Boolean, val needsKey: Boolean, val service: Boolean, val scale: Float
+    val devBusy: Boolean, val needsKey: Boolean, val service: Boolean, val scale: Float, val motion: Boolean
 )
 private fun currentView(): View {
     val t = SafeDriftClient.tracker
@@ -55,7 +55,7 @@ private fun currentView(): View {
     val data = t.data?.takeIf { it.player().equals(username, ignoreCase = true) }
     return View(username, data, status(), t.loading, owner, owner && d.paired(),
         if (owner) d.status() else "", if (owner) d.message else "",
-        owner && d.busy, owner && d.needsKey(), SafeDriftClient.config.serviceAvailable(), workspaceScale(Minecraft.getInstance()))
+        owner && d.busy, owner && d.needsKey(), SafeDriftClient.config.serviceAvailable(), workspaceScale(Minecraft.getInstance()), SafeDriftClient.config.motion)
 }
 
 private val Workspace = component("SafeDriftWorkspace") {
@@ -64,6 +64,7 @@ private val Workspace = component("SafeDriftWorkspace") {
     var notice by useState("")
     useInterval(400L) { view = currentView() }
     useScreenScale(view.scale)
+    useEffect(notice) { if (notice.isNotBlank()) setTimeout(4500L) { notice = "" } }
     val visiblePage = if (page == Page.DEVELOPMENT && !view.owner) Page.OVERVIEW else page
     fun navigate(next: Page) {
         if (next == Page.DEVELOPMENT && !isOwner()) return
@@ -71,36 +72,40 @@ private val Workspace = component("SafeDriftWorkspace") {
         page = next
         if (next == Page.DEVELOPMENT) SafeDriftClient.development.check(account(), SafeDriftClient.config)
     }
-    div(className = "workspace") {
+    div(className = if (view.motion) "workspace motion" else "workspace reduced-motion") {
         div(className = "header") {
             div(className = "brand") {
-                img("safedrift:icon.png", className = "logo")
+                div(className = "logo-tile") { img("safedrift:logo-hd.png", className = "logo") }
                 div {
                     div(className = "brand-name") { +"SafeDrift" }
-                    div(className = "muted small") { +"SkyBlock workspace" }
+                    div(className = "brand-subtitle") { +"SKYBLOCK" }
                 }
             }
+            connectionBadge(view)
             div(className = "identity") {
                 div(className = "account") { +view.account }
                 div(className = "muted small") { +(view.data?.profile() ?: "Profile pending") }
             }
+            Minecraft.getInstance().player?.let { playerHead(it, className = "header-head") }
             button(className = "close", title = "Close workspace", onClick = { GuiLib.close() }) { +"×" }
         }
         div(className = "workspace-main") {
             div(className = "sidebar") {
+                div(className = "nav-group") { +"PROGRESSION" }
                 for (p in Page.entries.filter { it != Page.DEVELOPMENT && it != Page.SETTINGS }) {
                     nav(p, visiblePage, false) { navigate(p) }
                 }
                 div(className = "sidebar-spacer") {}
+                div(className = "nav-group") { +"PREFERENCES" }
                 if (view.owner) nav(Page.DEVELOPMENT, visiblePage, view.needsKey) { navigate(Page.DEVELOPMENT) }
                 nav(Page.SETTINGS, visiblePage, false) { navigate(Page.SETTINGS) }
-                div(className = "version") { +"v0.1.5" }
+                div(className = "version") { +"v0.1.6" }
             }
-            div(className = "main") {
+            div(className = "main", key = visiblePage.name) {
                 div(className = "page-heading") {
                     div(className = "heading-text") {
                         div(className = "page-title") { +visiblePage.label }
-                        div(className = "muted") { +visiblePage.description }
+                        if (visiblePage != Page.OVERVIEW) div(className = "muted small") { +visiblePage.description }
                     }
                     if (visiblePage !in listOf(Page.DEVELOPMENT, Page.SETTINGS)) {
                         button(className = "secondary", disabled = !view.service || view.loading || !SafeDriftClient.config.automaticSync,
@@ -112,17 +117,6 @@ private val Workspace = component("SafeDriftWorkspace") {
                             }) { +(if (view.loading) "Refreshing…" else "Refresh") }
                     }
                 }
-                if (visiblePage != Page.DEVELOPMENT && visiblePage != Page.SETTINGS) {
-                    div(className = "statusbar") {
-                        span(className = if (view.status == "Synced") "status-good" else "status-wait") { +"●" }
-                        span(className = "status-text") { +view.status }
-                        if (view.data != null) {
-                            val data = view.data!!
-                            val mins = ((System.currentTimeMillis() / 1000 - data.refreshedAt()) / 60).coerceAtLeast(0)
-                            span(className = "muted small") { +"${data.mode()} · ${mins}m ago" }
-                        }
-                    }
-                }
                 when (visiblePage) {
                     Page.OVERVIEW -> Overview(OverviewProps(view, ::navigate))
                     Page.ACCESSORIES, Page.ATTRIBUTES, Page.PETS ->
@@ -130,7 +124,7 @@ private val Workspace = component("SafeDriftWorkspace") {
                     Page.SETTINGS -> Settings(view, key = view.account)
                     Page.DEVELOPMENT -> Development(view, key = "${view.account}:${view.paired}")
                 }
-                if (notice.isNotBlank()) div(className = "notice") { +notice }
+                if (notice.isNotBlank()) div(className = "notice floating-notice") { +notice }
             }
         }
     }
@@ -138,49 +132,82 @@ private val Workspace = component("SafeDriftWorkspace") {
 
 private fun NodeBuilder.nav(page: Page, selected: Page, needsKey: Boolean, action: () -> Unit) {
     button(className = if (page == selected) "nav active" else "nav", onClick = { action() }) {
-        if (page in listOf(Page.OVERVIEW, Page.ACCESSORIES, Page.ATTRIBUTES, Page.PETS)) {
-            item(SafeDriftClient.observed.icon("", page.section()), className = "nav-icon", decorations = false)
-        }
+        item(SafeDriftClient.observed.icon("", page.section()), className = "nav-icon", decorations = false)
         span { +page.label }
         if (needsKey) span(className = "status-wait") { +"!" }
     }
 }
 
+private fun NodeBuilder.connectionBadge(view: View) {
+    val good = view.status == "Synced" && !view.loading
+    val title = when {
+        view.loading -> "Syncing"
+        good -> "Synced"
+        view.data != null -> "Cached"
+        !SafeDriftClient.config.automaticSync -> "Paused"
+        !active() -> "Offline"
+        else -> "Not connected"
+    }
+    val age = view.data?.let { ((System.currentTimeMillis()/1000-it.refreshedAt())/60).coerceAtLeast(0) }
+    tooltip(view.status + (age?.let { " · Updated ${it}m ago" } ?: "")) {
+        div(className = if (good) "connection connected" else "connection") {
+            span(className = if (good) "status-good" else "status-wait") { +"●" }
+            span { +title }
+        }
+    }
+}
+
 private data class OverviewProps(val view: View, val navigate: (Page) -> Unit)
 private val Overview = component<OverviewProps>("Overview") { props ->
-    scroll(className = "page-scroll") {
+    val data = props.view.data
+    val section = data?.sections()?.get("overview")
+    val metrics = section?.metrics().orEmpty()
+    fun value(label: String) = metrics.firstOrNull { it.label() == label }?.value()?.takeUnless { it == "Unavailable" } ?: "—"
+    scroll(className = "page-scroll overview-content") {
         div(className = "profile-card") {
-            div(className = "eyebrow") { +"SELECTED PROFILE" }
-            div(className = "profile-name") { +(props.view.data?.profile() ?: props.view.account) }
-            div(className = "muted") {
-                +(if (props.view.data != null) props.view.account + " · " + props.view.data.mode()
-                else if (!props.view.service) "Live profile data will appear when the SafeDrift service is deployed."
-                else "Your active account and selected profile are detected automatically.")
+            div(className = "hero-content") {
+                div(className = "avatar-frame") {
+                    Minecraft.getInstance().player?.let { playerHead(it, className = "profile-head") }
+                }
+                div(className = "profile-copy") {
+                    div(className = "eyebrow") { +"SELECTED PROFILE" }
+                    div(className = "profile-name") { +(data?.profile() ?: "Profile pending") }
+                    div(className = "hero-meta") { +(props.view.account + if (data != null) " · " + data.mode().replace('_',' ').replaceFirstChar { it.uppercase() } else "") }
+                }
+                div(className = "level-block") {
+                    div(className = "muted small") { +"SKYBLOCK LEVEL" }
+                    div(className = "hero-value") { +value("SkyBlock Level") }
+                }
             }
+            if (data == null) div(className = "hero-message") { +props.view.status }
         }
-        val section = props.view.data?.sections()?.get("overview")
-        if (section != null && section.metrics().isNotEmpty()) {
-            div(className = "metrics") {
-                for (m in section.metrics()) metric(m.label(), m.value())
-            }
+        div(className = "metrics overview-metrics") {
+            metric("Magical Power", value("Magical Power"))
+            metric("Observed bag items", value("Observed bag items"))
+            metric("Profile sync", data?.let { "${((System.currentTimeMillis()/1000-it.refreshedAt())/60).coerceAtLeast(0)}m ago" } ?: "Pending")
         }
-        div(className = "section-title") { +"Progression trackers" }
+        div(className = "section-title") { +"Progression" }
         div(className = "tracker-cards") {
             for (p in listOf(Page.ACCESSORIES, Page.ATTRIBUTES, Page.PETS)) {
-                val s = props.view.data?.sections()?.get(p.section())
+                val progress = data?.sections()?.get(p.section())?.completion()
                 button(className = "tracker-card", onClick = { props.navigate(p) }) {
-                    item(SafeDriftClient.observed.icon("", p.section()), className = "card-icon", decorations = false)
-                    div(className = "card-copy") {
-                        div(className = "card-title") { +p.label }
-                        div(className = "muted small") {
-                            +(if (s != null) "${s.rows().count { !it.complete() }} remaining" else p.description)
+                    div(className = "tracker-card-head") {
+                        div(className = "tracker-icon-frame") {
+                            item(SafeDriftClient.observed.icon("", p.section()), className = "card-icon", decorations = false)
                         }
+                        span(className = "arrow") { +"›" }
                     }
-                    span(className = "arrow") { +"›" }
+                    div(className = "card-title") { +p.label }
+                    div(className = "progress-value") {
+                        +(progress?.let { "${it.completed()} / ${it.total()}" } ?: "—")
+                    }
+                    div(className = "progress-track") {
+                        if (progress != null) div(className = "progress-fill", style = "width: ${progress.completed()*100.0/progress.total()}%;") {}
+                    }
+                    div(className = "muted small") { +(progress?.basis() ?: "Awaiting verified data") }
                 }
             }
         }
-        if (section != null && section.note().isNotBlank()) div(className = "muted small") { +section.note() }
     }
 }
 private fun NodeBuilder.metric(label: String, value: String) {
@@ -299,6 +326,8 @@ private val Settings = component<View>("Settings") { view ->
     var sync by useState(c.automaticSync)
     var hud by useState(c.hud)
     var pos by useState(c.hudX to c.hudY)
+    var size by useState(c.workspaceSize())
+    var motion by useState(c.motion)
     var notice by useState("")
     fun save() { notice = if (c.save()) "Preferences saved" else "Changed for this session; could not save." }
     fun move(dx: Int, dy: Int) {
@@ -308,6 +337,30 @@ private val Settings = component<View>("Settings") { view ->
         pos = c.hudX to c.hudY; save()
     }
     scroll(className = "page-scroll") {
+        div(className = "section-title") { +"Appearance" }
+        div(className = "setting-card") {
+            div(className = "setting-row") {
+                div(className = "card-copy") {
+                    div(className = "card-title") { +"Workspace size" }
+                    div(className = "muted small") { +"Independent of Minecraft GUI scale." }
+                }
+                div(className = "size-options") {
+                    for ((label, preset) in listOf("Compact" to 85, "Default" to 100, "Large" to 115)) {
+                        button(className = if (size == preset) "secondary chosen" else "secondary", onClick = {
+                            c.workspaceSize = preset; size = preset; save()
+                        }) { +label }
+                    }
+                }
+            }
+            div(className = "setting-row") {
+                div(className = "card-copy") {
+                    div(className = "card-title") { +"Interface animations" }
+                    div(className = "muted small") { +"Subtle page entries and transitions." }
+                }
+                switch(checked = motion, onChange = { c.motion = it.checked; motion = it.checked; save() })
+            }
+        }
+        div(className = "section-title") { +"Data & privacy" }
         div(className = "setting-card") {
             div(className = "setting-row") {
                 div(className = "card-copy") {

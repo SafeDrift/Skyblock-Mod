@@ -16,6 +16,9 @@ final class Config {
     boolean automaticSync=true;
     boolean hud=false;
     int hudX=8, hudY=8;
+    int workspaceSize=100;
+    boolean motion=true;
+    int workspaceSize(){return workspaceSize>=85&&workspaceSize<=115?workspaceSize:100;}
 
     static Config load(){
         String json=null;

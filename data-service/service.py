@@ -19,7 +19,7 @@ NO_RECOMB={'PANDORAS_BOX','BOOK_OF_PROGRESSION','BEASTSLAYERS_CODEX','RUNEBOOK',
 KEY=os.environ.get('SAFEDRIFT_MOD_HYPIXEL_KEY','').strip()
 DEV=DevelopmentStore(os.environ.get('SAFEDRIFT_MOD_OWNER_TOKEN','').strip(),os.environ.get('SAFEDRIFT_MOD_DEVELOPMENT_KEY_FILE','').strip())
 LOCK=threading.RLock();CACHE=OrderedDict();ATTEMPTS=deque();INFLIGHT=set();BACKOFF=0
-STATE={'items':{},'parents':{},'pets':{},'xp':{},'shards':None,'offers':{},'pet_offers':{},'bazaar':{},'market_stamp':0,'bazaar_stamp':0,'catalog_stamp':0}
+STATE={'items':{},'parents':{},'pets':{},'xp':{},'shards':None,'offers':{},'pet_offers':{},'bazaar':{},'market_stamp':0,'bazaar_stamp':0,'catalog_stamp':0,'shards_stamp':0,'parents_stamp':0,'pets_stamp':0}
 WAKE=threading.Event()
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
@@ -40,7 +40,13 @@ def number(x):
     except (ValueError,OverflowError):return None
 def text(x):return 'Unavailable' if x is None else f'{x:,.0f}' if isinstance(x,(int,float,Decimal)) else str(x)[:180]
 def metric(k,v):return dict(label=k,value=text(v))
-def section(note,metrics=(),rows=()):return dict(note=note[:240],metrics=list(metrics),rows=list(rows)[:1500])
+def completion(done,total,basis):
+    if not isinstance(done,int) or not isinstance(total,int) or not 0<=done<=total<=10000 or not total:return None
+    return dict(completed=done,total=total,basis=basis)
+def section(note,metrics=(),rows=(),progress=None):
+    result=dict(note=note[:240],metrics=list(metrics),rows=list(rows)[:1500])
+    if progress is not None:result['completion']=progress
+    return result
 def row(i,name,rarity,action,progress='',cost=None,eff=None,cum=None,done=False,details=(),auction=None,bazaar=None):
     return dict(id=i,name=name,rarity=rarity or '',action=action,progress=progress,cost=number(cost),efficiency=number(eff),cumulative=number(cum),complete=bool(done),details=[str(x)[:240] for x in details][:100],auction_id=auction,bazaar_search=bazaar)
 def selected(response,uid):
@@ -81,7 +87,9 @@ def accessory_plan(own,s):
     if 0<=time.time()-s['bazaar_stamp']<=600:
         try:recomb_price=fusion.Book(s['bazaar']['RECOMBOBULATOR_3000']['buy_summary']).cost(1)
         except Exception:pass
-    for family in families(set(cat),s['parents']):
+    catalog_families=families(set(cat),s['parents'])
+    owned_families=sum(any(i in own for i in f) for f in catalog_families)
+    for family in catalog_families:
         existing=[own[i] for i in family if i in own]
         if any(r['mp'] is None for r in existing):coverage=False;continue
         current=max([r['mp'] for r in existing],default=0)
@@ -113,7 +121,7 @@ def accessory_plan(own,s):
         done.append(row(i,r['name'],r['rarity'],'Owned',f"{text(r['mp'])} MP",done=True))
     note='Priced next steps by coins/MP · exact BIN lore · community family coverage; unknown/progression/recomb routes not guessed.'
     if not market:note='Auction snapshot unavailable or stale; missing families only, costs withheld.'
-    return section(note,[metric('Observed bag items',len(own)),metric('Priced next steps',len(candidates))], [r for _,r in sorted(candidates,key=lambda p:(p[0],p[1]['name']))]+unpriced+[r for r in done if r['complete']])
+    return section(note,[metric('Observed bag items',len(own)),metric('Priced next steps',len(candidates))], [r for _,r in sorted(candidates,key=lambda p:(p[0],p[1]['name']))]+unpriced+[r for r in done if r['complete']],completion(owned_families,len(catalog_families),"Catalog families owned"))
 def attr_plan(member,s):
     profile=member.get('attributes',{});stacks=profile.get('stacks')
     if not isinstance(stacks,dict):return section('Attribute stacks API unavailable.')
@@ -138,7 +146,7 @@ def attr_plan(member,s):
                     for c,q in route.purchases:details.append(f"Buy {q} × {meta['shards'][c]['name']}")
                     for step in route.steps:details.append(f"{step.times} fusion(s): "+' + '.join(f"{q} × {meta['shards'][c]['name']}" for c,q in step.inputs)+f" → {step.output} × {meta['shards'][step.target]['name']}")
                 result.append(row(r['product_id'],r['name'],r['rarity'],act,f"{r['level']}/10 · {qty} needed",cost,cum=r.get('cumulative') if not report['unknown_stack_ids'] else None,done=not qty,details=details,bazaar=r['name'] if act=='Purchase' else None))
-            return section('Verified matched shards · gross fusion or buy estimate · Hunting Box not deducted; partial if metadata changed.',[metric('Maxed',stats['maxed']),metric('Mapped targets',stats['catalog'])],result)
+            return section('Verified matched shards · gross fusion or buy estimate · Hunting Box not deducted; partial if metadata changed.',[metric('Maxed',stats['maxed']),metric('Mapped targets',stats['catalog'])],result,completion(stats['maxed'],stats['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
         except Exception:pass
     for r in report['rows']:
         qty=r.get('to_max');lvl=r.get('level')
@@ -150,7 +158,7 @@ def attr_plan(member,s):
             except Exception:pass
         result.append(row(r['product_id'],r['name'],r['rarity'],'Maxed' if lvl==10 else 'Purchase' if price is not None else 'Unpriced',f"{lvl}/10 · {qty} needed",price,done=lvl==10,bazaar=r['name'] if price is not None else None))
     result.sort(key=lambda r:(r['complete'],r['cost'] is None,r['cost'] or 0))
-    return section('Verified direct-buy fallback · prices from order-book depth. Missing or new metadata is not guessed.',[metric('Maxed',stat['maxed']),metric('Mapped targets',stat['catalog'])],result)
+    return section('Verified direct-buy fallback · prices from order-book depth. Missing or new metadata is not guessed.',[metric('Maxed',stat['maxed']),metric('Mapped targets',stat['catalog'])],result,completion(stat['maxed'],stat['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
 def pet_plan(member,mode,s):
     data=pet_foundation.extract(member)
     if data['pets'] is None:return section('Pet API data unavailable.')
@@ -166,7 +174,7 @@ def pet_plan(member,mode,s):
         progress=(p['tier'] if p else 'Not owned')+(' → '+target if target and not reached else '')+(f" · {prog['level']}/{prog['max_level']}" if prog else '')
         result.append(row('PET:'+t,t.replace('_',' ').title(),target or (p or {}).get('tier'),'Owned' if reached else 'Purchase' if offer else 'Target unverified' if not target else 'Unpriced',progress,offer[0] if offer and not reached else None,done=reached,auction=offer[1] if offer and not reached else None,details=['Community target rarity estimate. Plain exact-rarity BIN, no skins or tier boost.']))
     result.sort(key=lambda r:(r['complete'],r['cost'] is None,r['cost'] or 0,r['name']))
-    return section('Missing highest catalog rarity · exact BIN ascending · no Kat, unverified pet variants or resale assumed.',[metric('Observed types',len(groups)),metric('Catalog candidates',len(targets))],result)
+    return section('Missing highest catalog rarity · exact BIN ascending · no Kat, unverified pet variants or resale assumed.',[metric('Observed types',len(groups)),metric('Catalog candidates',len(targets))],result,completion(sum(r['complete'] for r in result),len(targets),'Catalog top tiers owned'))
 def profile_result(name,p,m,s):
     try:o=owned(m)
     except Exception:o=None
@@ -180,14 +188,24 @@ def profile_result(name,p,m,s):
         try:sections[name2]=fn()
         except Exception as e:print(name2,'unavailable:',type(e).__name__,flush=True);sections[name2]=section('Planner temporarily unavailable. No estimate shown.')
     return dict(schema=1,player=name,profile=p['cute_name'],mode=p.get('game_mode','normal'),refreshed_at=int(time.time()),sections=sections)
-def update_metadata():
+def update_items():
     items=get(API+'/resources/skyblock/items')['items']
     cat={x['id']:x for x in items if isinstance(x,dict) and isinstance(x.get('id'),str)}
     if len(cat)<1000:raise ValueError('incomplete item catalog')
-    parents=get(NEU+'parents.json');nums=get(NEU+'petnums.json');xp=get(NEU+'pets.json')
+    with LOCK:STATE.update(items=cat,catalog_stamp=time.time())
+def update_parents():
+    parents=get(NEU+'parents.json')
+    if not parents:raise ValueError('incomplete family catalog')
+    with LOCK:STATE.update(parents=parents,parents_stamp=time.time())
+def update_pets():
+    nums=get(NEU+'petnums.json');xp=get(NEU+'pets.json')
     pets={k:list(v) for k,v in nums.items() if isinstance(v,dict) and v and set(v)<=set(TIERS)}
+    if not pets or not xp:raise ValueError('incomplete pet catalog')
+    with LOCK:STATE.update(pets=pets,xp=xp,pets_stamp=time.time())
+def update_shards():
     shards=tuple(get(SHARDS+p) for p in ('public/fusion-data.json','public/fusion-properties.json','src/desc.json'))
-    with LOCK:STATE.update(items=cat,parents=parents,pets=pets,xp=xp,shards=shards,catalog_stamp=time.time())
+    if not all(shards):raise ValueError('incomplete shard catalog')
+    with LOCK:STATE.update(shards=shards,shards_stamp=time.time())
 def update_bazaar():
     d=get(API+'/skyblock/bazaar');products=d['products']
     if not isinstance(products,dict) or len(products)<100:raise ValueError('incomplete Bazaar snapshot')
@@ -221,16 +239,33 @@ def update_auctions():
         for page in pool.map(lambda i:get(API+'/skyblock/auctions?page='+str(i)),range(1,count)):consume(page)
     if failed or not offers:raise ValueError('incomplete accessory snapshot')
     with LOCK:STATE.update(offers=offers,pet_offers=pets,market_stamp=stamp/1000)
-def worker():
-    due={'catalog':0,'bazaar':0,'auctions':0}
+def refresh_loop(name,interval,func):
+    # Independent workers keep fast Bazaar/catalog refreshes from waiting for a large AH scan.
+    # Retry failures with bounded exponential backoff instead of waiting an entire normal interval.
+    delay=30
     while True:
-        now=time.monotonic()
-        for k,interval,func in [('catalog',3600,update_metadata),('bazaar',300,update_bazaar),('auctions',900,update_auctions)]:
-            if now>=due[k]:
-                due[k]=now+interval
-                try:func()
-                except Exception as e:print(k,'refresh unavailable:',type(e).__name__,flush=True)
-        WAKE.wait(30);WAKE.clear()
+        try:
+            func()
+            print(name,'refresh ready',flush=True)
+            delay=30
+            WAKE.wait(interval)
+        except Exception as e:
+            print(name,'refresh unavailable:',type(e).__name__,flush=True)
+            WAKE.wait(delay)
+            delay=min(delay*2,interval)
+def worker():
+    jobs=[('items',3600,update_items),('families',3600,update_parents),('pets',3600,update_pets),
+          ('shards',3600,update_shards),('bazaar',300,update_bazaar),('auctions',900,update_auctions)]
+    for name,interval,func in jobs:
+        threading.Thread(target=refresh_loop,args=(name,interval,func),name='refresh-'+name,daemon=True).start()
+def health():
+    with LOCK:s=dict(STATE)
+    now=time.time()
+    def fresh(key,max_age):return 0<=now-s[key]<=max_age
+    return {'schema':1,'status':'ready','catalog_ready':fresh('catalog_stamp',7200),
+        'families_ready':fresh('parents_stamp',7200),'pets_ready':fresh('pets_stamp',7200),'shards_ready':fresh('shards_stamp',7200),
+        'market_ready':fresh('market_stamp',1200),'bazaar_ready':fresh('bazaar_stamp',600),
+        'public_profiles_enabled':bool(KEY)}
 def development_profile(key):
     try:
         uid=get('https://api.mojang.com/users/profiles/minecraft/'+OWNER_NAME,maxsize=16384)['id']
@@ -287,7 +322,7 @@ class Handler(BaseHTTPRequestHandler):
         if len(self.path)>512:return self.reply(414,{'error':'URL too long'})
         u=urlsplit(self.path)
         if u.path in ('/api/mod/v1/development/status','/api/mod/v1/development/profile') and not u.query:return self.development_get(u.path)
-        if u.path=='/healthz' and not u.query:return self.reply(200,{'schema':1,'catalog_ready':bool(STATE['catalog_stamp']),'market_ready':bool(STATE['market_stamp'])})
+        if u.path=='/healthz' and not u.query:return self.reply(200,health())
         if u.path!='/api/mod/v1/profile':return self.reply(404,{'error':'not found'})
         try:q=parse_qs(u.query,max_num_fields=2,keep_blank_values=True)
         except ValueError:return self.reply(400,{'error':'invalid query'})
@@ -295,10 +330,13 @@ class Handler(BaseHTTPRequestHandler):
         name=q['player'][0];k=name.lower();now=time.monotonic()
         if not KEY:return self.reply(503,{'error':'registered application required'})
         with LOCK:
-            if k in CACHE and now-CACHE[k][0]<180:return self.reply(200,CACHE[k][1])
+            cached=CACHE[k][1] if k in CACHE and now-CACHE[k][0]<180 else None
+            if cached is not None:CACHE.move_to_end(k)
             while ATTEMPTS and now-ATTEMPTS[0]>=60:ATTEMPTS.popleft()
-            if now<BACKOFF or len(ATTEMPTS)>=6 or k in INFLIGHT:return self.reply(429,{'error':'wait for cache'})
-            ATTEMPTS.append(now);INFLIGHT.add(k)
+            limited=(now<BACKOFF or len(ATTEMPTS)>=6 or k in INFLIGHT)
+            if cached is None and not limited:ATTEMPTS.append(now);INFLIGHT.add(k)
+        if cached is not None:return self.reply(200,cached)
+        if limited:return self.reply(429,{'error':'wait for cache'})
         try:
             uid=get('https://api.mojang.com/users/profiles/minecraft/'+name,maxsize=16384)['id']
             if not re.fullmatch(r'[a-f0-9]{32}',uid):raise ValueError('invalid player ID')
@@ -316,8 +354,28 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:print('profile unavailable:',type(e).__name__,flush=True);return self.reply(503,{'error':'selected profile unavailable'})
         finally:
             with LOCK:INFLIGHT.discard(k)
+class LimitedServer(ThreadingHTTPServer):
+    daemon_threads=True
+    request_queue_size=32
+    def __init__(self,*args):
+        self.slots=threading.BoundedSemaphore(16)
+        super().__init__(*args)
+    def get_request(self):
+        sock,addr=super().get_request();sock.settimeout(12);return sock,addr
+    def process_request(self,request,client_address):
+        if not self.slots.acquire(blocking=False):
+            try:
+                request.settimeout(1)
+                request.sendall(b'HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
+            except OSError:pass
+            self.shutdown_request(request);return
+        try:super().process_request(request,client_address)
+        except BaseException:self.slots.release();raise
+    def process_request_thread(self,*args):
+        try:super().process_request_thread(*args)
+        finally:self.slots.release()
 def main():
     if not KEY and not DEV.enabled:raise SystemExit('Configure a registered app key or the isolated owner development service.')
-    threading.Thread(target=worker,daemon=True).start()
-    server=ThreadingHTTPServer(('127.0.0.1',8791),Handler);print('SafeDrift Mod data service on 127.0.0.1:8791',flush=True);server.serve_forever()
+    worker()
+    server=LimitedServer(('127.0.0.1',8791),Handler);print('SafeDrift Mod data service on 127.0.0.1:8791',flush=True);server.serve_forever()
 if __name__=='__main__':main()

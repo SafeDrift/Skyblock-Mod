@@ -21,6 +21,10 @@ https://api.hypixel.net/
 https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO
 https://github.com/Campionnn/SkyShards
 
+## Deployment
+
+Use the isolated Ubuntu installer in [deploy/INSTALL.md](deploy/INSTALL.md). v0.1.6 publishes readiness flags for individual catalogs/markets and sends explicitly scoped completion metrics. A new Cloudflare Tunnel route will forward the owner-approved hostname to loopback. It must be configured by the server operator; no DNS or tunnel mutation is performed. Independent metadata workers retry failures with bounded backoff.
+
 ## Owner development key rotation (separate from public tracking)
 
 Developer keys are intended for development only. For a non-monetized personal

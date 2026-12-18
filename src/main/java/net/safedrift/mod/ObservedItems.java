@@ -27,6 +27,6 @@ final class ObservedItems {
     }
     ItemStack icon(String id,String section){
         ItemStack exact=byId.get(id);if(exact!=null)return exact;
-        return switch(section){case "accessories"->new ItemStack(Items.NETHER_STAR);case "attributes"->new ItemStack(Items.AMETHYST_SHARD);case "pets"->new ItemStack(Items.PLAYER_HEAD);default->new ItemStack(Items.BOOK);};
+        return switch(section){case "accessories"->new ItemStack(Items.NETHER_STAR);case "attributes"->new ItemStack(Items.AMETHYST_SHARD);case "pets"->new ItemStack(Items.PLAYER_HEAD);case "settings"->new ItemStack(Items.COMPARATOR);case "development"->new ItemStack(Items.COMMAND_BLOCK);default->new ItemStack(Items.BOOK);};
     }
 }

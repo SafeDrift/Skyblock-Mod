@@ -152,7 +152,7 @@ final class WorkspaceScreen extends Screen {
         txt(g,"SKYBLOCK WORKSPACE",16,19,MUTED,Math.max(0,side-20));
         txt(g,tab.label,left,11,TEXT,right-left-35);
         var tr=SafeDriftClient.tracker;var d=tr.data;
-        txt(g,"v0.1.5",8,viewHeight-15,MUTED,side-12);
+        txt(g,"v0.1.6",8,viewHeight-15,MUTED,side-12);
         if(tab==Tab.DEVELOPMENT){
             int cardW=Math.min(420,right-left);
             panel(g,left,39,cardW,Math.min(173,viewHeight-56));

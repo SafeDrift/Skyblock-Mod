@@ -6,6 +6,11 @@ public final class TrackerDataTest {
         var d=TrackerData.parse(fixture,"friend123");
         assert d.profile().equals("Apple");assert d.sections().size()==4;
         assert d.sections().get("accessories").rows().get(0).cost()==1500000;
+        String withCompletion=fixture.replace("\"accessories\":{","\"accessories\":{\"completion\":{\"completed\":2,\"total\":5,\"basis\":\"Known families owned\"},");
+        var progress=TrackerData.parse(withCompletion,"Friend123").sections().get("accessories").completion();
+        assert progress.completed()==2&&progress.total()==5;
+        assert TrackerData.parse(withCompletion.replace("\"total\":5","\"total\":1"),"Friend123").sections().get("accessories").completion()==null;
+        assert TrackerData.parse(fixture,"Friend123").sections().get("accessories").completion()==null;
         assert TrackerData.coins(1500000.0).equals("1.5m");
         assert TrackerData.coins(null).equals("—");assert TrackerData.coins(0.0).equals("0");
         boolean rejected=false;try{TrackerData.parse(fixture,"OtherPlayer");}catch(IllegalArgumentException e){rejected=true;}assert rejected;

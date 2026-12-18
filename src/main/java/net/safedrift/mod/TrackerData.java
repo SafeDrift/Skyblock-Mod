@@ -6,7 +6,8 @@ import java.util.*;
 final class TrackerData {
     record Metric(String label,String value){}
     record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch){}
-    record Section(String note,List<Metric> metrics,List<Row> rows) {}
+    record Completion(int completed,int total,String basis) {}
+    record Section(String note,List<Metric> metrics,List<Row> rows,Completion completion) {}
     record Snapshot(String player,String profile,String mode,long refreshedAt,Map<String,Section> sections){}
     static String str(JsonObject o,String k,String fallback){
         try {JsonElement j=o.get(k);if(j==null||j.isJsonNull()||!j.isJsonPrimitive())return fallback;
@@ -43,7 +44,15 @@ final class TrackerData {
                 rows.add(new Row(str(r,"id",""),str(r,"name","Unknown"),str(r,"rarity",""),str(r,"action","Unavailable"),
                     str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search","")));
             }
-            sections.put(name,new Section(str(s,"note","Tracker section unavailable."),List.copyOf(metrics),List.copyOf(rows)));
+            Completion completion=null;
+            if(s.has("completion")&&s.get("completion").isJsonObject()){
+                JsonObject v=s.getAsJsonObject("completion");
+                Double done=number(v,"completed"),total=number(v,"total");
+                String basis=str(v,"basis","");
+                if(done!=null&&total!=null&&done==Math.floor(done)&&total==Math.floor(total)&&done<=total&&total>0&&total<=10000&&!basis.isBlank())
+                    completion=new Completion(done.intValue(),total.intValue(),basis);
+            }
+            sections.put(name,new Section(str(s,"note","Tracker section unavailable."),List.copyOf(metrics),List.copyOf(rows),completion));
         }
         Double stamp=number(root,"refreshed_at");
         if(stamp==null||stamp<1||stamp>System.currentTimeMillis()/1000.0+300)throw new IllegalArgumentException("Invalid profile timestamp");
