@@ -33,3 +33,27 @@ processResources {
         }
     }
 }
+
+// Lightweight headless smoke tests, including the real Minecraft widget constructor.
+sourceSets {
+    verification {
+        java.srcDir 'tests'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+tasks.register('verifyWorkspace', JavaExec) {
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'net.safedrift.mod.WorkspaceUiTest'
+    enableAssertions = true
+}
+tasks.register('verifyTrackerData', JavaExec) {
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'net.safedrift.mod.TrackerDataTest'
+    enableAssertions = true
+}
+tasks.named('check') {
+    dependsOn 'verifyWorkspace', 'verifyTrackerData'
+}

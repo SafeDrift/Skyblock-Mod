@@ -1,14 +1,10 @@
 package net.safedrift.mod;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.*;
 import static net.safedrift.mod.Theme.*;
 
@@ -16,8 +12,9 @@ final class WorkspaceScreen extends Screen {
     enum Tab {OVERVIEW("Overview"),ACCESSORIES("Accessories"),ATTRIBUTES("Attributes"),PETS("Pets"),SETTINGS("Settings");final String label;Tab(String s){label=s;}}
     private Tab tab=Tab.OVERVIEW;
     private String query="",notice="";
-    private boolean all=false,sort=false;
-    private int scroll=0,side,x,left,right,tableY;
+    private boolean all=false,sort=false,overviewHasData;
+    private int scroll=0,side,left,right,tableY,viewWidth,viewHeight;
+    private WorkspaceLayout layout;
     private EditBox search,endpoint;
     private TrackerData.Row detail;
     private List<TrackerData.Row> visible=List.of();
@@ -26,21 +23,24 @@ final class WorkspaceScreen extends Screen {
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float d){}
     private boolean trackerTab(){return tab==Tab.ACCESSORIES||tab==Tab.ATTRIBUTES||tab==Tab.PETS;}
     private String sectionKey(){return tab.name().toLowerCase(Locale.ROOT);}
-    private void switchTo(Tab t){tab=t;query="";scroll=0;detail=null;notice="";rebuild();}
+    private void switchTo(Tab t){tab=t;query="";scroll=0;detail=null;visible=List.of();notice="";rebuild();}
     private void rebuild(){clearWidgets();init();}
     @Override protected void init(){
-        side=width<420?88:112;x=side+9;left=x;right=width-10;
+        layout=WorkspaceLayout.fit(width,height,minecraft.getWindow().getGuiScale());
+        viewWidth=layout.width();viewHeight=layout.height();
+        side=viewWidth<420?88:124;left=side+12;right=viewWidth-13;
         search=null;endpoint=null;
-        int y=49;
+        overviewHasData=SafeDriftClient.tracker.data!=null;
+        int y=45;
         for(Tab t:Tab.values()){
-            if(t==Tab.SETTINGS)y=Math.max(y+7,height-58);
-            action(6,y,side-12,20,t.label,t==tab,()->switchTo(t));y+=23;
+            if(t==Tab.SETTINGS)y=Math.max(y+3,viewHeight-49);
+            action(8,y,side-16,22,t.label,t==tab,()->switchTo(t));y+=26;
         }
-        action(width-31,6,25,20,"×",false,this::onClose);
+        action(viewWidth-31,6,25,20,"×",false,this::onClose);
         if(tab==Tab.SETTINGS){
-            int fieldWidth=Math.max(80,right-left);
-            endpoint=new EditBox(font,left,76,fieldWidth,20,Component.literal("SafeDrift HTTPS API URL"));endpoint.setMaxLength(512);endpoint.setValue(SafeDriftClient.config.endpoint);addRenderableWidget(endpoint);
-            action(left,101,Math.min(116,fieldWidth),20,"Save & enable",true,()->{
+            int fieldWidth=Math.min(420,right-left);
+            endpoint=new EditBox(font,left,72,fieldWidth,20,Component.literal("SafeDrift HTTPS API URL"));endpoint.setMaxLength(512);endpoint.setValue(SafeDriftClient.config.endpoint);addRenderableWidget(endpoint);
+            action(left,96,Math.min(116,fieldWidth),20,"Save & enable",true,()->{
                 try{
                     String e=endpoint.getValue().strip();Config.validate(e);SafeDriftClient.config.endpoint=e;SafeDriftClient.config.enabled=true;
                     boolean saved=SafeDriftClient.config.save();SafeDriftClient.tracker.clear();
@@ -48,12 +48,12 @@ final class WorkspaceScreen extends Screen {
                     notice=saved?"Connected settings saved.":"Enabled for this session; config write failed.";
                 }catch(Exception ex){notice="Enter a valid HTTPS mod API endpoint.";}
             });
-            action(Math.min(right-65,left+122),101,65,20,"Disable",false,()->{SafeDriftClient.config.enabled=false;boolean ok=SafeDriftClient.config.save();SafeDriftClient.tracker.clear();notice=ok?"Automatic sync disabled.":"Disabled in memory only; config write failed.";});
-            action(left,150,Math.min(135,fieldWidth),20,"Toggle profile HUD",SafeDriftClient.config.hud,()->{SafeDriftClient.config.hud=!SafeDriftClient.config.hud;notice=SafeDriftClient.config.save()?"HUD "+(SafeDriftClient.config.hud?"enabled":"disabled"):"HUD changed; config write failed.";rebuild();});
-            action(left,173,Math.min(78,fieldWidth),20,"HUD left",false,()->moveHud(-12,0));
-            if(fieldWidth>=170)action(left+82,173,78,20,"HUD right",false,()->moveHud(12,0));
-            action(left,196,Math.min(78,fieldWidth),20,"HUD up",false,()->moveHud(0,-12));
-            if(fieldWidth>=170)action(left+82,196,78,20,"HUD down",false,()->moveHud(0,12));
+            action(Math.min(left+fieldWidth-65,left+122),96,65,20,"Disable",false,()->{SafeDriftClient.config.enabled=false;boolean ok=SafeDriftClient.config.save();SafeDriftClient.tracker.clear();notice=ok?"Automatic sync disabled.":"Disabled in memory only; config write failed.";});
+            action(left,141,Math.min(135,fieldWidth),20,"Toggle profile HUD",SafeDriftClient.config.hud,()->{SafeDriftClient.config.hud=!SafeDriftClient.config.hud;notice=SafeDriftClient.config.save()?"HUD "+(SafeDriftClient.config.hud?"enabled":"disabled"):"HUD changed; config write failed.";rebuild();});
+            action(left,164,Math.min(78,fieldWidth),20,"HUD left",false,()->moveHud(-12,0));
+            if(fieldWidth>=170)action(left+82,164,78,20,"HUD right",false,()->moveHud(12,0));
+            action(left,187,Math.min(78,fieldWidth),20,"HUD up",false,()->moveHud(0,-12));
+            if(fieldWidth>=170)action(left+82,187,78,20,"HUD down",false,()->moveHud(0,12));
         }else{
             action(Math.max(left,right-61),36,61,18,"Refresh",false,()->{
                 if(SafeDriftClient.hypixel(minecraft))SafeDriftClient.tracker.requestRefresh(SafeDriftClient.username(minecraft),SafeDriftClient.config);
@@ -65,27 +65,25 @@ final class WorkspaceScreen extends Screen {
                 search.setMaxLength(80);search.setValue(query);search.setResponder(s->{query=s;scroll=0;detail=null;});addRenderableWidget(search);
                 action(right-123,89,61,19,all?"Show missing":"Show all",false,()->{all=!all;scroll=0;detail=null;rebuild();});
                 action(right-58,89,58,19,sort?"Name sort":"Plan sort",false,()->{sort=!sort;scroll=0;detail=null;rebuild();});
-            }else if(!SafeDriftClient.config.enabled){
-                action(left,93,102,20,"Connect tracker",true,()->switchTo(Tab.SETTINGS));
+            }else if(tab==Tab.OVERVIEW && SafeDriftClient.tracker.data==null){
+                int cardW=(right-left-12)/3;
+                int cardY=88;
+                tile(left,cardY,cardW,44,Tab.ACCESSORIES,"Magical Power");
+                tile(left+cardW+6,cardY,cardW,44,Tab.ATTRIBUTES,"Shard upgrades");
+                tile(left+(cardW+6)*2,cardY,right-left-(cardW+6)*2,44,Tab.PETS,"Pet collection");
+                if(!SafeDriftClient.config.enabled)action(left+8,170,Math.min(150,right-left-16),20,"Configure connection",true,()->switchTo(Tab.SETTINGS));
             }
         }
     }
-    private void moveHud(int dx,int dy){Config c=SafeDriftClient.config;c.hudX=Math.max(0,Math.min(width-150,c.hudX+dx));c.hudY=Math.max(0,Math.min(height-31,c.hudY+dy));notice=c.save()?"HUD position saved.":"HUD position changed; config write failed.";}
-    private void action(int bx,int by,int bw,int bh,String label,boolean selected,Runnable run){addRenderableWidget(new Action(bx,by,bw,bh,label,selected,run));}
-    private class Action extends AbstractWidget{
-        final boolean selected;final Runnable run;
-        Action(int x,int y,int w,int h,String label,boolean selected,Runnable run){super(w,h,x,y,Component.literal(label));this.selected=selected;this.run=run;}
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g,int mx,int my,float d){
-            boolean hover=isHoveredOrFocused();g.fill(getX(),getY(),getX()+width,getY()+height,selected?SELECTED:hover?0xff30343b:SURFACE);
-            if(selected)g.fill(getX(),getY(),getX()+2,getY()+height,ACCENT);
-            g.outline(getX(),getY(),width,height,hover?ACCENT:BORDER);
-            String label=font.plainSubstrByWidth(getMessage().getString(),width-5);
-            g.text(font,label,getX()+(width-font.width(label))/2,getY()+(height-8)/2,selected?ACCENT:TEXT,false);
-        }
-        @Override public void onClick(MouseButtonEvent e,boolean dbl){run.run();}
-        @Override public boolean keyPressed(KeyEvent e){if(isFocused()&&(e.key()==InputConstants.KEY_RETURN||e.key()==InputConstants.KEY_SPACE)){run.run();return true;}return false;}
-        @Override protected void updateWidgetNarration(NarrationElementOutput out){defaultButtonNarrationText(out);}
+    @Override public void tick(){
+        super.tick();
+        if(tab==Tab.OVERVIEW&&overviewHasData!=(SafeDriftClient.tracker.data!=null))rebuild();
     }
+    private void tile(int bx,int by,int bw,int bh,Tab target,String subtitle){
+        addRenderableWidget(new WorkspaceButton(font,bx,by,bw,bh,target.label,false,()->switchTo(target),subtitle,()->SafeDriftClient.observed.icon("",target.name().toLowerCase(Locale.ROOT))));
+    }
+    private void moveHud(int dx,int dy){Config c=SafeDriftClient.config;c.hudX=Math.max(0,Math.min(width-150,c.hudX+dx));c.hudY=Math.max(0,Math.min(height-31,c.hudY+dy));notice=c.save()?"HUD position saved.":"HUD position changed; config write failed.";}
+    private void action(int bx,int by,int bw,int bh,String label,boolean selected,Runnable run){addRenderableWidget(new WorkspaceButton(font,bx,by,bw,bh,label,selected,run));}
     private void txt(GuiGraphicsExtractor g,String text,int xx,int yy,int color,int max){
         if(max<=0||text==null)return;String t=font.width(text)<=max?text:font.plainSubstrByWidth(text,Math.max(0,max-font.width("…")))+"…";
         g.text(font,t,xx,yy,color,false);
@@ -102,33 +100,42 @@ final class WorkspaceScreen extends Screen {
             txt(g,part,xx,yy+i*11,color,max);remaining=remaining.substring(part.length()).stripLeading();
         }
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        g.fill(0,0,width,height,BG);g.fill(0,0,side,height,SIDE);g.fill(side,0,side+1,height,BORDER);
-        g.fill(0,0,width,30,SIDE);g.fill(0,29,width,30,BORDER);
-        g.fill(8,8,11,22,ACCENT);txt(g,"SafeDrift",16,8,ACCENT,side-20);
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int rawX,int rawY,float delta){
+        g.fill(0,0,width,height,0xb0101319);
+        g.pose().pushMatrix();
+        try {
+        g.pose().translate(layout.x(),layout.y()).scale(layout.scale(),layout.scale());
+        int mx=(int)Math.floor(layout.localX(rawX)),my=(int)Math.floor(layout.localY(rawY));
+        g.fill(2,3,viewWidth+3,viewHeight+4,0x90101419);
+        g.fill(0,0,viewWidth,viewHeight,BG);g.fill(0,0,side,viewHeight,SIDE);g.fill(side,0,side+1,viewHeight,BORDER);
+        g.fill(0,0,viewWidth,32,SIDE);g.fill(0,31,viewWidth,32,BORDER);
+        g.outline(0,0,viewWidth,viewHeight,BORDER);
+        g.fill(8,8,11,22,ACCENT);txt(g,"SafeDrift QoL",16,8,ACCENT,side-20);
         txt(g,"SKYBLOCK WORKSPACE",16,19,MUTED,Math.max(0,side-20));
         txt(g,tab.label,left,11,TEXT,right-left-35);
         var tr=SafeDriftClient.tracker;var d=tr.data;
-        txt(g,"v0.1.1",8,height-15,MUTED,side-12);
+        txt(g,"v0.1.2",8,viewHeight-15,MUTED,side-12);
         if(tab==Tab.SETTINGS){
             txt(g,"Tracker connection",left,39,TEXT,right-left);
             wrapped(g,"The signed-in username is sent only to this HTTPS tracker while connected to Hypixel. No API key or game token is sent.",left,51,right-left,2,MUTED);
-            txt(g,"Automatic sync: "+(SafeDriftClient.config.enabled?"Enabled":"Disabled"),left,126,SafeDriftClient.config.enabled?GREEN:YELLOW,right-left);
-            txt(g,"Profile HUD · position "+SafeDriftClient.config.hudX+", "+SafeDriftClient.config.hudY,left,137,TEXT,right-left);
+            txt(g,"Automatic sync: "+(SafeDriftClient.config.enabled?"Enabled":"Disabled"),left,119,SafeDriftClient.config.enabled?GREEN:YELLOW,right-left);
+            txt(g,"Profile HUD · position "+SafeDriftClient.config.hudX+", "+SafeDriftClient.config.hudY,left,130,TEXT,right-left);
         }else{
             txt(g,SafeDriftClient.username(minecraft)+(d!=null?" / "+d.profile():" / Profile pending"),left,39,TEXT,right-left-66);
-            String status=!SafeDriftClient.config.enabled?"Tracking disabled":!SafeDriftClient.hypixel(minecraft)?"Connect to Hypixel":tr.status;
+            String status=!SafeDriftClient.config.enabled?"Data service not connected":!SafeDriftClient.hypixel(minecraft)?"Connect to Hypixel":tr.status;
             if(d!=null&&!status.equals("Synced"))status+=" · showing cached data";
             txt(g,status,left,54,tr.status.equals("Synced")?GREEN:YELLOW,right-left);
             if(d!=null){long age=Math.max(0,System.currentTimeMillis()/1000-d.refreshedAt());txt(g,"Selected profile · "+age/60+"m ago · "+d.mode(),left,66,MUTED,right-left);}
             else txt(g,"Automatic account and profile detection",left,66,MUTED,right-left);
             if(tab==Tab.OVERVIEW){
                 if(d==null){
-                    if(SafeDriftClient.hypixel(minecraft))txt(g,"Observed inventory item IDs: "+SafeDriftClient.observed.count()+" (not full ownership)",left,124,MUTED,right-left);
-                    if(SafeDriftClient.config.enabled)wrapped(g,"Profile data will appear when the independent tracker connects. Join Hypixel and open SafeDrift.",left,92,right-left,3,MUTED);
+                    panel(g,left,140,right-left,Math.min(62,Math.max(1,viewHeight-157)));
+                    txt(g,SafeDriftClient.config.enabled?"Waiting for profile":"Connect live profile data",left+8,148,TEXT,right-left-16);
+                    txt(g,SafeDriftClient.config.enabled?"Join Hypixel to load your selected profile.":"The data service is not configured yet.",left+8,160,MUTED,right-left-16);
+                    if(SafeDriftClient.config.enabled&&SafeDriftClient.hypixel(minecraft))txt(g,"Inventory items observed: "+SafeDriftClient.observed.count(),left+8,177,MUTED,right-left-16);
                 }else{
                     var s=d.sections().get("overview");int cols=right-left>=300?3:2;int w=(right-left-4*(cols-1))/cols;
-                    int j=0;g.enableScissor(left,83,right,height-18);
+                    int j=0;g.enableScissor(left,83,right,viewHeight-18);
                     for(var m:s.metrics()){int row=j/cols,col=j%cols;metric(g,m,left+col*(w+4),83+row*34-scroll,w,31);j++;}
                     wrapped(g,s.note(),left,86+((j+cols-1)/cols)*34-scroll,right-left,4,MUTED);
                     g.disableScissor();
@@ -142,17 +149,18 @@ final class WorkspaceScreen extends Screen {
                 renderTable(g,mx,my,s);
             }
         }
-        if(!notice.isBlank())txt(g,notice,left,height-12,ACCENT,right-left);
+        if(!notice.isBlank())txt(g,notice,left,viewHeight-12,ACCENT,right-left);
         super.extractRenderState(g,mx,my,delta);
+        } finally {g.pose().popMatrix();}
     }
     private void renderTable(GuiGraphicsExtractor g,int mx,int my,TrackerData.Section s){
-        if(s==null){txt(g,"Waiting for profile data",left,119,MUTED,right-left);return;}
+        if(s==null){visible=List.of();tableY=Integer.MAX_VALUE;txt(g,"Waiting for profile data",left,119,MUTED,right-left);return;}
         txt(g,s.note(),left,112,YELLOW,right-left);
         if(detail!=null){
-            panel(g,left,124,right-left,Math.max(1,height-140));txt(g,"‹ Back  /  "+detail.name(),left+5,129,ACCENT,right-left-80);
+            panel(g,left,124,right-left,Math.max(1,viewHeight-140));txt(g,"‹ Back  /  "+detail.name(),left+5,129,ACCENT,right-left-80);
             if(MarketAction.command(detail.auctionId(),detail.bazaarSearch())!=null&&!detail.complete()){g.fill(right-70,125,right-3,140,SELECTED);g.outline(right-70,125,67,15,ACCENT);txt(g,"Open item",right-66,129,ACCENT,62);}
             txt(g,detail.action()+" · "+detail.progress()+" · "+TrackerData.coins(detail.cost()),left+5,142,TEXT,right-left-10);
-            g.enableScissor(left+4,154,right-4,Math.max(155,height-18));
+            g.enableScissor(left+4,154,right-4,Math.max(155,viewHeight-18));
             int yy=156-scroll;for(String d:detail.details()){wrapped(g,d,left+5,yy,right-left-10,2,MUTED);yy+=23;}
             if(detail.details().isEmpty())txt(g,"No additional route details.",left+5,yy,MUTED,right-left-10);
             g.disableScissor();return;
@@ -162,11 +170,11 @@ final class WorkspaceScreen extends Screen {
         visible=stream.toList();
         int costX=right-59;tableY=139;g.fill(left,123,right,138,SIDE);
         txt(g,"Upgrade / action",left+5,127,MUTED,costX-left-7);txt(g,"Coins",costX,127,MUTED,right-costX-2);
-        int maxScroll=Math.max(0,visible.size()*27-Math.max(0,height-18-tableY));scroll=Math.max(0,Math.min(scroll,maxScroll));
-        if(height-18<=tableY)return;
-        g.enableScissor(left,tableY,right,height-18);
+        int maxScroll=Math.max(0,visible.size()*27-Math.max(0,viewHeight-18-tableY));scroll=Math.max(0,Math.min(scroll,maxScroll));
+        if(viewHeight-18<=tableY)return;
+        g.enableScissor(left,tableY,right,viewHeight-18);
         for(int i=0;i<visible.size();i++){
-            int yy=tableY+i*27-scroll;if(yy+26<tableY||yy>=height-18)continue;var r=visible.get(i);
+            int yy=tableY+i*27-scroll;if(yy+26<tableY||yy>=viewHeight-18)continue;var r=visible.get(i);
             boolean hover=mx>=left&&mx<right&&my>=Math.max(yy,tableY)&&my<yy+26;
             g.fill(left,yy,right,yy+26,hover?SELECTED:(i%2==0?SURFACE:SIDE));
             g.fill(left,yy+4,left+2,yy+22,Theme.rarity(r.rarity()));
@@ -180,22 +188,30 @@ final class WorkspaceScreen extends Screen {
         if(visible.isEmpty())txt(g,"No matching upgrades.",left+5,tableY+8,MUTED,right-left-10);
         g.disableScissor();
     }
-    @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubleClick){
+    private MouseButtonEvent workspaceEvent(MouseButtonEvent event){
+        return new MouseButtonEvent(layout.localX(event.x()),layout.localY(event.y()),event.buttonInfo());
+    }
+    @Override public boolean mouseClicked(MouseButtonEvent rawEvent,boolean doubleClick){
+        MouseButtonEvent event=workspaceEvent(rawEvent);
         if(super.mouseClicked(event,doubleClick))return true;
         if(event.button()!=0||!trackerTab()||event.x()<left||event.x()>=right)return false;
         if(detail!=null&&event.y()>=124&&event.y()<142){
             if(event.x()>=right-70&&!detail.complete()){String command=MarketAction.command(detail.auctionId(),detail.bazaarSearch());
                 if(command!=null&&SafeDriftClient.hypixel(minecraft)&&minecraft.getConnection()!=null){minecraft.gui.setScreen(null);minecraft.getConnection().sendCommand(command);return true;}}
             detail=null;scroll=0;return true;}
-        if(detail==null&&event.y()>=tableY&&event.y()<height-18){
+        if(detail==null&&event.y()>=tableY&&event.y()<viewHeight-18){
             int i=(int)(event.y()-tableY+scroll)/27;
             if(i>=0&&i<visible.size()){detail=visible.get(i);scroll=0;return true;}
         }return false;
     }
-    @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
-        if(mx<left||tab==Tab.SETTINGS)return super.mouseScrolled(mx,my,horizontal,vertical);
-        scroll=Math.max(0,scroll-(int)(vertical*27));if(detail!=null)scroll=Math.min(scroll,Math.max(0,detail.details().size()*23-(height-174)));
-        if(tab==Tab.OVERVIEW&&SafeDriftClient.tracker.data!=null){int cols=right-left>=300?3:2;int count=SafeDriftClient.tracker.data.sections().get("overview").metrics().size();scroll=Math.min(scroll,Math.max(0,83+((count+cols-1)/cols)*34+45-height));}
+    @Override public void mouseMoved(double mx,double my){super.mouseMoved(layout.localX(mx),layout.localY(my));}
+    @Override public boolean mouseReleased(MouseButtonEvent event){return super.mouseReleased(workspaceEvent(event));}
+    @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){return super.mouseDragged(workspaceEvent(event),dx/layout.scale(),dy/layout.scale());}
+    @Override public boolean mouseScrolled(double rawX,double rawY,double horizontal,double vertical){
+        double mx=layout.localX(rawX),my=layout.localY(rawY);
+        if(mx<left||mx>=right||my<32||my>=viewHeight||tab==Tab.SETTINGS)return super.mouseScrolled(mx,my,horizontal,vertical);
+        scroll=Math.max(0,scroll-(int)(vertical*27));if(detail!=null)scroll=Math.min(scroll,Math.max(0,detail.details().size()*23-(viewHeight-174)));
+        if(tab==Tab.OVERVIEW&&SafeDriftClient.tracker.data!=null){int cols=right-left>=300?3:2;int count=SafeDriftClient.tracker.data.sections().get("overview").metrics().size();scroll=Math.min(scroll,Math.max(0,83+((count+cols-1)/cols)*34+45-viewHeight));}
         return true;
     }
     @Override public void onClose(){minecraft.gui.setScreen(null);}
