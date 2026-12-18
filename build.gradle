@@ -25,11 +25,14 @@ def trackerEndpoint = providers.gradleProperty('trackerEndpoint')
 processResources {
     inputs.property('trackerEndpoint', trackerEndpoint.orElse(''))
     doLast {
+        def endpointResource = new File(destinationDir, 'safedrift-default-endpoint.txt')
         if (trackerEndpoint.isPresent()) {
             def url = new URI(trackerEndpoint.get())
             if (url.scheme != 'https' || !url.host || url.userInfo || url.query || url.fragment || !url.path.endsWith('/api/mod/v1/profile'))
                 throw new GradleException('trackerEndpoint must be a public HTTPS URL ending in /api/mod/v1/profile.')
-            new File(destinationDir, 'safedrift-default-endpoint.txt').text = url.toString() + '\n'
+            endpointResource.text = url.toString() + '\n'
+        } else {
+            if (endpointResource.exists() && !endpointResource.delete()) throw new GradleException('Could not clear previous service configuration.')
         }
     }
 }
@@ -54,6 +57,12 @@ tasks.register('verifyTrackerData', JavaExec) {
     mainClass = 'net.safedrift.mod.TrackerDataTest'
     enableAssertions = true
 }
+tasks.register('verifyProfileConnection', JavaExec) {
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'net.safedrift.mod.ProfileConnectionTest'
+    enableAssertions = true
+}
 tasks.named('check') {
-    dependsOn 'verifyWorkspace', 'verifyTrackerData'
+    dependsOn 'verifyWorkspace', 'verifyTrackerData', 'verifyProfileConnection'
 }

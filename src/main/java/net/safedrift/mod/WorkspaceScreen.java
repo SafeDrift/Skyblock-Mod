@@ -15,7 +15,7 @@ final class WorkspaceScreen extends Screen {
     private boolean all=false,sort=false,overviewHasData;
     private int scroll=0,side,left,right,tableY,viewWidth,viewHeight;
     private WorkspaceLayout layout;
-    private EditBox search,endpoint;
+    private EditBox search;
     private TrackerData.Row detail;
     private List<TrackerData.Row> visible=List.of();
     WorkspaceScreen(){super(Component.literal("SafeDrift"));}
@@ -29,7 +29,7 @@ final class WorkspaceScreen extends Screen {
         layout=WorkspaceLayout.fit(width,height,minecraft.getWindow().getGuiScale());
         viewWidth=layout.width();viewHeight=layout.height();
         side=viewWidth<420?88:124;left=side+12;right=viewWidth-13;
-        search=null;endpoint=null;
+        search=null;
         overviewHasData=SafeDriftClient.tracker.data!=null;
         int y=45;
         for(Tab t:Tab.values()){
@@ -39,25 +39,25 @@ final class WorkspaceScreen extends Screen {
         action(viewWidth-31,6,25,20,"×",false,this::onClose);
         if(tab==Tab.SETTINGS){
             int fieldWidth=Math.min(420,right-left);
-            endpoint=new EditBox(font,left,72,fieldWidth,20,Component.literal("SafeDrift HTTPS API URL"));endpoint.setMaxLength(512);endpoint.setValue(SafeDriftClient.config.endpoint);addRenderableWidget(endpoint);
-            action(left,96,Math.min(116,fieldWidth),20,"Save & enable",true,()->{
-                try{
-                    String e=endpoint.getValue().strip();Config.validate(e);SafeDriftClient.config.endpoint=e;SafeDriftClient.config.enabled=true;
-                    boolean saved=SafeDriftClient.config.save();SafeDriftClient.tracker.clear();
-                    if(SafeDriftClient.hypixel(minecraft))SafeDriftClient.tracker.tick(SafeDriftClient.username(minecraft),SafeDriftClient.config,false);
-                    notice=saved?"Connected settings saved.":"Enabled for this session; config write failed.";
-                }catch(Exception ex){notice="Enter a valid HTTPS mod API endpoint.";}
+            action(left+8,94,Math.min(146,fieldWidth-16),20,SafeDriftClient.config.automaticSync?"Pause automatic sync":"Resume automatic sync",false,()->{
+                Config c=SafeDriftClient.config;
+                c.automaticSync=!c.automaticSync;
+                SafeDriftClient.tracker.clear();
+                if(c.syncAllowed()&&SafeDriftClient.hypixel(minecraft))
+                    SafeDriftClient.tracker.tick(SafeDriftClient.username(minecraft),c,false);
+                notice=c.save()?(c.automaticSync?"Automatic sync enabled":"Automatic sync paused"):"Preference changed for this session";
+                rebuild();
             });
-            action(Math.min(left+fieldWidth-65,left+122),96,65,20,"Disable",false,()->{SafeDriftClient.config.enabled=false;boolean ok=SafeDriftClient.config.save();SafeDriftClient.tracker.clear();notice=ok?"Automatic sync disabled.":"Disabled in memory only; config write failed.";});
             action(left,141,Math.min(135,fieldWidth),20,"Toggle profile HUD",SafeDriftClient.config.hud,()->{SafeDriftClient.config.hud=!SafeDriftClient.config.hud;notice=SafeDriftClient.config.save()?"HUD "+(SafeDriftClient.config.hud?"enabled":"disabled"):"HUD changed; config write failed.";rebuild();});
             action(left,164,Math.min(78,fieldWidth),20,"HUD left",false,()->moveHud(-12,0));
             if(fieldWidth>=170)action(left+82,164,78,20,"HUD right",false,()->moveHud(12,0));
             action(left,187,Math.min(78,fieldWidth),20,"HUD up",false,()->moveHud(0,-12));
             if(fieldWidth>=170)action(left+82,187,78,20,"HUD down",false,()->moveHud(0,12));
         }else{
-            action(Math.max(left,right-61),36,61,18,"Refresh",false,()->{
-                if(SafeDriftClient.hypixel(minecraft))SafeDriftClient.tracker.requestRefresh(SafeDriftClient.username(minecraft),SafeDriftClient.config);
-                notice="Refresh is rate limited; opening the workspace can update data.";
+            if(SafeDriftClient.config.syncAllowed())action(Math.max(left,right-61),36,61,18,"Refresh",false,()->{
+                if(!SafeDriftClient.hypixel(minecraft)){notice="Join Hypixel to refresh your profile.";return;}
+                boolean requested=SafeDriftClient.tracker.requestRefresh(SafeDriftClient.username(minecraft),SafeDriftClient.config);
+                notice=requested?"Refreshing selected profile…":"Please wait before refreshing again.";
             });
             if(trackerTab()){
                 int fw=right-left;
@@ -71,7 +71,6 @@ final class WorkspaceScreen extends Screen {
                 tile(left,cardY,cardW,44,Tab.ACCESSORIES,"Magical Power");
                 tile(left+cardW+6,cardY,cardW,44,Tab.ATTRIBUTES,"Shard upgrades");
                 tile(left+(cardW+6)*2,cardY,right-left-(cardW+6)*2,44,Tab.PETS,"Pet collection");
-                if(!SafeDriftClient.config.enabled)action(left+8,170,Math.min(150,right-left-16),20,"Configure connection",true,()->switchTo(Tab.SETTINGS));
             }
         }
     }
@@ -81,6 +80,13 @@ final class WorkspaceScreen extends Screen {
     }
     private void tile(int bx,int by,int bw,int bh,Tab target,String subtitle){
         addRenderableWidget(new WorkspaceButton(font,bx,by,bw,bh,target.label,false,()->switchTo(target),subtitle,()->SafeDriftClient.observed.icon("",target.name().toLowerCase(Locale.ROOT))));
+    }
+    private String profileStatus(){
+        Config c=SafeDriftClient.config;
+        if(!c.automaticSync)return "Automatic sync paused";
+        if(!c.serviceAvailable())return "Live tracking pending a configured update";
+        if(!SafeDriftClient.hypixel(minecraft))return "Join Hypixel to sync";
+        return SafeDriftClient.tracker.status;
     }
     private void moveHud(int dx,int dy){Config c=SafeDriftClient.config;c.hudX=Math.max(0,Math.min(width-150,c.hudX+dx));c.hudY=Math.max(0,Math.min(height-31,c.hudY+dy));notice=c.save()?"HUD position saved.":"HUD position changed; config write failed.";}
     private void action(int bx,int by,int bw,int bh,String label,boolean selected,Runnable run){addRenderableWidget(new WorkspaceButton(font,bx,by,bw,bh,label,selected,run));}
@@ -114,15 +120,18 @@ final class WorkspaceScreen extends Screen {
         txt(g,"SKYBLOCK WORKSPACE",16,19,MUTED,Math.max(0,side-20));
         txt(g,tab.label,left,11,TEXT,right-left-35);
         var tr=SafeDriftClient.tracker;var d=tr.data;
-        txt(g,"v0.1.2",8,viewHeight-15,MUTED,side-12);
+        txt(g,"v0.1.3",8,viewHeight-15,MUTED,side-12);
         if(tab==Tab.SETTINGS){
-            txt(g,"Tracker connection",left,39,TEXT,right-left);
-            wrapped(g,"The signed-in username is sent only to this HTTPS tracker while connected to Hypixel. No API key or game token is sent.",left,51,right-left,2,MUTED);
-            txt(g,"Automatic sync: "+(SafeDriftClient.config.enabled?"Enabled":"Disabled"),left,119,SafeDriftClient.config.enabled?GREEN:YELLOW,right-left);
+            panel(g,left,39,Math.min(420,right-left),82);
+            int cardW=Math.min(420,right-left);
+            txt(g,"Automatic profile detection",left+8,45,ACCENT,cardW-16);
+            txt(g,"Minecraft account: "+SafeDriftClient.username(minecraft),left+8,57,TEXT,cardW-16);
+            txt(g,"SkyBlock profile: "+(d==null?"Pending":d.profile()),left+8,69,TEXT,cardW-16);
+            txt(g,profileStatus(),left+8,81,d!=null&&tr.status.equals("Synced")?GREEN:MUTED,cardW-16);
             txt(g,"Profile HUD · position "+SafeDriftClient.config.hudX+", "+SafeDriftClient.config.hudY,left,130,TEXT,right-left);
         }else{
             txt(g,SafeDriftClient.username(minecraft)+(d!=null?" / "+d.profile():" / Profile pending"),left,39,TEXT,right-left-66);
-            String status=!SafeDriftClient.config.enabled?"Data service not connected":!SafeDriftClient.hypixel(minecraft)?"Connect to Hypixel":tr.status;
+            String status=profileStatus();
             if(d!=null&&!status.equals("Synced"))status+=" · showing cached data";
             txt(g,status,left,54,tr.status.equals("Synced")?GREEN:YELLOW,right-left);
             if(d!=null){long age=Math.max(0,System.currentTimeMillis()/1000-d.refreshedAt());txt(g,"Selected profile · "+age/60+"m ago · "+d.mode(),left,66,MUTED,right-left);}
@@ -130,9 +139,12 @@ final class WorkspaceScreen extends Screen {
             if(tab==Tab.OVERVIEW){
                 if(d==null){
                     panel(g,left,140,right-left,Math.min(62,Math.max(1,viewHeight-157)));
-                    txt(g,SafeDriftClient.config.enabled?"Waiting for profile":"Connect live profile data",left+8,148,TEXT,right-left-16);
-                    txt(g,SafeDriftClient.config.enabled?"Join Hypixel to load your selected profile.":"The data service is not configured yet.",left+8,160,MUTED,right-left-16);
-                    if(SafeDriftClient.config.enabled&&SafeDriftClient.hypixel(minecraft))txt(g,"Inventory items observed: "+SafeDriftClient.observed.count(),left+8,177,MUTED,right-left-16);
+                    txt(g,"Your selected SkyBlock profile",left+8,148,TEXT,right-left-16);
+                    wrapped(g,SafeDriftClient.config.serviceAvailable()
+                        ?"SafeDrift loads your profile automatically from your signed-in account."
+                        :"A future service-ready update will sync automatically. No player setup needed.",left+8,160,right-left-16,2,MUTED);
+                    if(SafeDriftClient.config.syncAllowed()&&SafeDriftClient.hypixel(minecraft)&&viewHeight>=222)
+                        txt(g,"Inventory items observed: "+SafeDriftClient.observed.count(),left+8,185,MUTED,right-left-16);
                 }else{
                     var s=d.sections().get("overview");int cols=right-left>=300?3:2;int w=(right-left-4*(cols-1))/cols;
                     int j=0;g.enableScissor(left,83,right,viewHeight-18);

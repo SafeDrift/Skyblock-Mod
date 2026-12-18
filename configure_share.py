@@ -15,5 +15,5 @@ def main():
             for info in src.infolist():
                 if info.filename!='safedrift-default-endpoint.txt':dst.writestr(info,src.read(info))
             dst.writestr('safedrift-default-endpoint.txt',a.endpoint+'\n')
-    print('Created',a.output,'— fresh installations sync on joining Hypixel. No API keys included.')
+    print('Created',a.output,'— installations sync automatically on joining Hypixel unless intentionally paused. No API keys included.')
 if __name__=='__main__':main()

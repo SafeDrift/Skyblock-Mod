@@ -13,6 +13,7 @@ public final class SafeDriftClient implements ClientModInitializer{
     static Config config;
     static final TrackerClient tracker=new TrackerClient();
     static boolean wasHypixel=false;
+    private static String lastAccount="";
     private static boolean openRequested=false;
     static final ObservedItems observed=new ObservedItems();
     static int localTicks=0;
@@ -36,14 +37,17 @@ public final class SafeDriftClient implements ClientModInitializer{
 
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             boolean active=hypixel(mc);
-            if(active&&!wasHypixel&&config.enabled)tracker.tick(username(mc),config,false);
-            if(active && (++localTicks%40==0 || !wasHypixel))observed.observe(mc);
-            if(wasHypixel&&!active){tracker.clear();observed.clear();}
+            String account=username(mc);
+            boolean changed=!account.equals(lastAccount);
+            if(changed||(wasHypixel&&!active)){tracker.clear();observed.clear();}
+            lastAccount=account;
+            if(active&&(!wasHypixel||changed)&&config.syncAllowed())tracker.tick(account,config,false);
+            if(active && (++localTicks%40==0 || !wasHypixel || changed))observed.observe(mc);
             wasHypixel=active;
             if(openRequested){
                 openRequested=false;
                 if(mc.player!=null&&mc.getConnection()!=null){
-                    if(active&&config.enabled)tracker.tick(username(mc),config,false);
+                    if(active&&config.syncAllowed())tracker.tick(account,config,false);
                     mc.gui.setScreen(new WorkspaceScreen());
                 }
             }

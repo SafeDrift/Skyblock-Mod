@@ -29,7 +29,14 @@ jobs:
       - name: Data service tests
         run: python -m unittest discover -s tests -v
       - name: Build and verify the Fabric mod
-        run: ./gradlew --no-daemon build
+        env:
+          SAFEDRIFT_TRACKER_ENDPOINT: ${{ vars.SAFEDRIFT_TRACKER_ENDPOINT }}
+        run: |
+          if [[ -n "$SAFEDRIFT_TRACKER_ENDPOINT" ]]; then
+            ./gradlew --no-daemon build "-PtrackerEndpoint=$SAFEDRIFT_TRACKER_ENDPOINT"
+          else
+            ./gradlew --no-daemon build
+          fi
       - name: Upload review JAR
         uses: actions/upload-artifact@v4
         with:

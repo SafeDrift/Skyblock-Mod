@@ -20,9 +20,8 @@ final class TrackerClient {
     }
     synchronized void clear(){identity="";generation++;data=null;due=0;loading=false;status="Waiting for Hypixel";}
     synchronized void tick(String player,Config config,boolean force){
-        if(!config.enabled||!player.matches("[A-Za-z0-9_]{1,16}"))return;
-        URI base;
-        try{base=Config.validate(config.endpoint);}catch(Exception e){status="Tracker connection not configured";return;}
+        if(!config.syncAllowed()||!player.matches("[A-Za-z0-9_]{1,16}"))return;
+        URI base=config.serviceEndpoint();
         reset(player.toLowerCase(java.util.Locale.ROOT)+"|"+base);
         long now=System.currentTimeMillis();
         if(loading||now<due)return;
@@ -33,7 +32,7 @@ final class TrackerClient {
             try {
                 URI url=URI.create(base+"?player="+URLEncoder.encode(player,StandardCharsets.UTF_8));
                 HttpRequest req=HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(60)).header("Accept","application/json")
-                    .header("User-Agent","SafeDrift-Mod/0.1.1").GET().build();
+                    .header("User-Agent","SafeDrift-Mod/0.1.3").GET().build();
                 HttpResponse<InputStream> response=http.send(req,HttpResponse.BodyHandlers.ofInputStream());
                 try(InputStream in=response.body()){
                     int code=response.statusCode();
@@ -41,7 +40,7 @@ final class TrackerClient {
                     if(code==404)throw new IOException("Selected profile or mod API not found");
                     if(code==503)throw new IOException("Tracker service unavailable");
                     if(code!=200)throw new IOException("Tracker returned HTTP "+code);
-                    if(!response.headers().firstValue("Content-Type").orElse("").toLowerCase().startsWith("application/json"))throw new IOException("Expected tracker JSON; check endpoint");
+                    if(!response.headers().firstValue("Content-Type").orElse("").toLowerCase().startsWith("application/json"))throw new IOException("SafeDrift service returned an incompatible response");
                     byte[] bytes=in.readNBytes(2_000_001);
                     if(bytes.length>2_000_000)throw new IOException("Tracker response too large");
                     snapshot=TrackerData.parse(new String(bytes,StandardCharsets.UTF_8),player);
@@ -56,8 +55,10 @@ final class TrackerClient {
             }
         });
     }
-    synchronized void requestRefresh(String player,Config config){
+    synchronized boolean requestRefresh(String player,Config config){
+        if(!config.syncAllowed()||!player.matches("[A-Za-z0-9_]{1,16}"))return false;
         long now=System.currentTimeMillis();
-        if(!loading&&due-now<=INTERVAL-60_000L){due=0;tick(player,config,true);}
+        if(!loading&&due-now<=INTERVAL-60_000L){due=0;tick(player,config,true);return true;}
+        return false;
     }
 }

@@ -7,41 +7,64 @@ import java.net.URI;
 import java.nio.file.*;
 import java.nio.charset.StandardCharsets;
 
+/** Only local display and privacy preferences are persisted. The data-service address
+ * belongs to the publisher's build, never to a player's editable settings. */
 final class Config {
     private static final Gson GSON=new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("safedrift.json");
-    String endpoint="";
-    boolean enabled=false;
+    private static Path file(){return FabricLoader.getInstance().getConfigDir().resolve("safedrift.json");}
+    private transient URI bundledEndpoint;
+    boolean automaticSync=true;
     boolean hud=false;
     int hudX=8, hudY=8;
+
     static Config load(){
+        String json=null;
         try {
-            if(Files.isRegularFile(FILE) && Files.size(FILE)<16384){
-                Config c=GSON.fromJson(Files.readString(FILE),Config.class);
-                if(c!=null){c.endpoint=c.endpoint==null?"":c.endpoint;return c;}
+            Path path=file();
+            if(Files.isRegularFile(path)&&Files.size(path)<16384)json=Files.readString(path);
+        }catch(Exception ignored){}
+        String endpoint=null;
+        try(var in=Config.class.getResourceAsStream("/safedrift-default-endpoint.txt")){
+            if(in!=null){
+                byte[] bytes=in.readNBytes(1025);
+                if(bytes.length<=1024)endpoint=new String(bytes,StandardCharsets.UTF_8);
             }
         }catch(Exception ignored){}
-        Config c=new Config();
-        try(var in=Config.class.getResourceAsStream("/safedrift-default-endpoint.txt")){
-            if(in!=null){String s=new String(in.readNBytes(1024),StandardCharsets.UTF_8).strip();validate(s);c.endpoint=s;c.enabled=true;}
-        }catch(Exception ignored){}
+        return fromSources(json,endpoint);
+    }
+
+    /** Migration deliberately ignores legacy "endpoint" and "enabled" fields. A
+     * previous unconfigured install must not disable a newly provisioned build. */
+    static Config fromSources(String json,String publishedEndpoint){
+        Config c=null;
+        try{if(json!=null)c=GSON.fromJson(json,Config.class);}catch(Exception ignored){}
+        if(c==null)c=new Config();
+        try{if(publishedEndpoint!=null&&!publishedEndpoint.isBlank())c.bundledEndpoint=validate(publishedEndpoint);}
+        catch(Exception ignored){c.bundledEndpoint=null;}
         return c;
     }
+
     static URI validate(String value){
         URI u=URI.create(value.strip());
         if(!"https".equalsIgnoreCase(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null||
-                u.getFragment()!=null||u.getQuery()!=null||!u.getPath().endsWith("/api/mod/v1/profile"))
-            throw new IllegalArgumentException("Use the HTTPS tracker URL ending in /api/mod/v1/profile.");
+                u.getFragment()!=null||u.getQuery()!=null||u.getPath()==null||!u.getPath().endsWith("/api/mod/v1/profile"))
+            throw new IllegalArgumentException("The publisher endpoint must be HTTPS and end in /api/mod/v1/profile.");
         return u;
     }
+    boolean serviceAvailable(){return bundledEndpoint!=null;}
+    boolean syncAllowed(){return automaticSync&&serviceAvailable();}
+    URI serviceEndpoint(){return bundledEndpoint;}
+    String preferencesJson(){return GSON.toJson(this);}
+
     boolean save(){
         try{
-            Files.createDirectories(FILE.getParent());
-            Path temp=Files.createTempFile(FILE.getParent(),"safedrift-",".tmp");
+            Path path=file();
+            Files.createDirectories(path.getParent());
+            Path temp=Files.createTempFile(path.getParent(),"safedrift-",".tmp");
             try{
-                Files.writeString(temp,GSON.toJson(this),StandardCharsets.UTF_8);
-                try{Files.move(temp,FILE,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-                catch(AtomicMoveNotSupportedException e){Files.move(temp,FILE,StandardCopyOption.REPLACE_EXISTING);}
+                Files.writeString(temp,preferencesJson(),StandardCharsets.UTF_8);
+                try{Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
+                catch(AtomicMoveNotSupportedException e){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}
             }finally{Files.deleteIfExists(temp);}
             return true;
         }catch(Exception ignored){return false;}
