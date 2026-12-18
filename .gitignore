@@ -1,0 +1,38 @@
+# Gradle and game runtime
+.gradle/
+build/
+run/
+out/
+*.class
+.idea/
+.vscode/
+*.iml
+logs/
+crash-reports/
+config/
+safedrift.json
+safedrift-default-endpoint.txt
+
+# Python and local data
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.cache/
+data-service/cache/
+data-service/data/
+*.db
+*.sqlite*
+.env
+.env.*
+!.env.example
+
+# Never commit keys, credentials, or built distribution files
+*.pem
+*.key
+*.p12
+*.jks
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.zip

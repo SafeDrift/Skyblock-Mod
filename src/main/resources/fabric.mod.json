@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "safedrift",
+  "version": "${version}",
+  "name": "SafeDrift",
+  "description": "SafeDrift SkyBlock workspace and read-only progression trackers.",
+  "environment": "client",
+  "authors": ["SafeDrift"],
+  "icon": "assets/safedrift/icon.png",
+  "entrypoints": {"client": ["net.safedrift.mod.SafeDriftClient"]},
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "26.3", "java": ">=25", "fabric-api": ">=0.169.0"}
+}

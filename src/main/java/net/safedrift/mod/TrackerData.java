@@ -1,0 +1,58 @@
+package net.safedrift.mod;
+
+import com.google.gson.*;
+import java.util.*;
+
+final class TrackerData {
+    record Metric(String label,String value){}
+    record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch){}
+    record Section(String note,List<Metric> metrics,List<Row> rows) {}
+    record Snapshot(String player,String profile,String mode,long refreshedAt,Map<String,Section> sections){}
+    static String str(JsonObject o,String k,String fallback){
+        try {JsonElement j=o.get(k);if(j==null||j.isJsonNull()||!j.isJsonPrimitive())return fallback;
+            String s=j.getAsString().replaceAll("[\\p{Cntrl}§]"," ").strip();return s.length()>240?s.substring(0,240):s;}
+        catch(Exception e){return fallback;}
+    }
+    static Double number(JsonObject o,String k){
+        try{JsonElement j=o.get(k);if(j==null||!j.isJsonPrimitive()||!j.getAsJsonPrimitive().isNumber())return null;
+            double d=j.getAsDouble();return Double.isFinite(d)&&d>=0&&d<=1e18?d:null;}catch(Exception e){return null;}
+    }
+    static boolean bool(JsonObject o,String k){return o.has(k)&&o.get(k).isJsonPrimitive()&&o.get(k).getAsJsonPrimitive().isBoolean()&&o.get(k).getAsBoolean();}
+    static Snapshot parse(String raw,String expected){
+        JsonObject root=JsonParser.parseString(raw).getAsJsonObject();
+        if(!"1".equals(str(root,"schema","")))throw new IllegalArgumentException("Incompatible tracker API");
+        String player=str(root,"player","");
+        if(!player.equalsIgnoreCase(expected))throw new IllegalArgumentException("Profile identity mismatch");
+        String profile=str(root,"profile","");
+        if(profile.isBlank())throw new IllegalArgumentException("Missing selected profile");
+        Map<String,Section> sections=new LinkedHashMap<>();
+        JsonObject ss=root.getAsJsonObject("sections");
+        for(String name:List.of("overview","accessories","attributes","pets")){
+            JsonObject s=ss.has(name)&&ss.get(name).isJsonObject()?ss.getAsJsonObject(name):new JsonObject();
+            List<Metric> metrics=new ArrayList<>(); List<Row> rows=new ArrayList<>();
+            if(s.has("metrics")&&s.get("metrics").isJsonArray())for(JsonElement el:s.getAsJsonArray("metrics")){
+                if(metrics.size()>=24)break;if(!el.isJsonObject())continue;JsonObject m=el.getAsJsonObject();
+                metrics.add(new Metric(str(m,"label","Metric"),str(m,"value","Unavailable")));
+            }
+            if(s.has("rows")&&s.get("rows").isJsonArray())for(JsonElement el:s.getAsJsonArray("rows")){
+                if(rows.size()>=1500)break;if(!el.isJsonObject())continue;JsonObject r=el.getAsJsonObject();
+                List<String> details=new ArrayList<>();
+                if(r.has("details")&&r.get("details").isJsonArray())for(JsonElement d:r.getAsJsonArray("details")){
+                    if(details.size()>=100)break;if(d.isJsonPrimitive()){String st=d.getAsString().replaceAll("[\\p{Cntrl}§]"," ");details.add(st.substring(0,Math.min(240,st.length())));}
+                }
+                rows.add(new Row(str(r,"id",""),str(r,"name","Unknown"),str(r,"rarity",""),str(r,"action","Unavailable"),
+                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search","")));
+            }
+            sections.put(name,new Section(str(s,"note","Tracker section unavailable."),List.copyOf(metrics),List.copyOf(rows)));
+        }
+        Double stamp=number(root,"refreshed_at");
+        if(stamp==null||stamp<1||stamp>System.currentTimeMillis()/1000.0+300)throw new IllegalArgumentException("Invalid profile timestamp");
+        return new Snapshot(player,profile,str(root,"mode","unknown"),stamp.longValue(),Map.copyOf(sections));
+    }
+    static String coins(Double n){
+        if(n==null)return "—";
+        double v=n;String suffix="";
+        if(n>=1e9){v=n/1e9;suffix="b";}else if(n>=1e6){v=n/1e6;suffix="m";}else if(n>=1e3){v=n/1e3;suffix="k";}
+        return String.format(Locale.ROOT,v>=100||suffix.isEmpty()?"%.0f":"%.2f",v).replaceAll("(\\.\\d*?)0+$","$1").replaceAll("\\.$","")+suffix;
+    }
+}
