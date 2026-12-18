@@ -31,9 +31,9 @@ body {
 }
 .workspace {
     width: 92vw;
-    max-width: 700px;
+    max-width: 790px;
     height: 91vh;
-    max-height: 460px;
+    max-height: 510px;
     background-color: var(--canvas);
     border: 1px solid #3c4c5b;
     border-radius: 9px;
@@ -46,12 +46,12 @@ body {
     flex-shrink: 0;
     align-items: center;
     gap: 12px;
-    padding: 10px 13px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--border);
     background-color: #19212b;
 }
 .brand { display: flex; align-items: center; gap: 8px; flex-grow: 1; }
-.logo { width: 26px; height: 26px; }
+.logo { width: 24px; height: 24px; }
 .brand-name { color: var(--text); font-size: 14px; font-weight: bold; }
 .identity { text-align: right; }
 .account { font-size: 10px; font-weight: bold; }
@@ -88,15 +88,15 @@ body {
 .main {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 5px;
     flex-grow: 1;
     min-width: 0;
     min-height: 0;
-    padding: 12px;
+    padding: 10px;
 }
 .page-heading { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .heading-text { flex-grow: 1; min-width: 0; }
-.page-title { font-size: 17px; font-weight: bold; }
+.page-title { font-size: 16px; font-weight: bold; }
 .muted { color: var(--muted); }
 .small { font-size: 8px; }
 .statusbar {
@@ -104,7 +104,7 @@ body {
     align-items: center;
     flex-shrink: 0;
     gap: 6px;
-    padding: 5px 7px;
+    padding: 3px 7px;
     background-color: #1b242d;
     border: 1px solid var(--border);
     border-radius: 4px;
@@ -168,7 +168,7 @@ body {
 .arrow { color: #8ba6bb; font-size: 15px; }
 button {
     font-family: inter, minecraft;
-    padding: 5px 8px;
+    padding: 4px 7px;
     border-radius: 4px;
     font-size: 9px;
     transition: background-color 120ms, border-color 120ms;
@@ -191,7 +191,7 @@ input { background-color: #141b23; border: 1px solid #3b4857; border-radius: 4px
 input:focus { border-color: var(--accent); }
 .table-head { display: flex; align-items: center; padding: 2px 17px 2px 6px; color: var(--muted); font-size: 8px; }
 .row-list { gap: 3px; }
-.upgrade-row { padding: 4px 6px; gap: 6px; }
+.upgrade-row { padding: 3px 6px; gap: 6px; }
 .row-icon { width: 18px; height: 18px; }
 .row-cost { width: 63px; text-align: right; flex-shrink: 0; }
 .coin { color: #f5d382; font-weight: bold; }

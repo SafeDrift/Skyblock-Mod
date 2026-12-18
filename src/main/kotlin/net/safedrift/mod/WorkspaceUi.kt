@@ -10,8 +10,7 @@ import java.util.Locale
 object WorkspaceUi {
     @JvmStatic fun open() {
         val mc = Minecraft.getInstance()
-        val window = mc.window
-        val scale = (minOf(window.width / 620f, window.height / 360f)).coerceIn(0.75f, 4f)
+        val scale = workspaceScale(mc)
         GuiLib.open(Workspace, stylesheets = listOf("safedrift:ui/workspace.css"),
             title = "SafeDrift", scale = scale, pauseGame = false, blurBackground = true)
     }
@@ -26,6 +25,10 @@ private enum class Page(val label: String, val description: String) {
     DEVELOPMENT("Development", "Owner service")
 }
 private fun Page.section() = name.lowercase(Locale.ROOT)
+private fun workspaceScale(mc: Minecraft): Float {
+    val window = mc.window
+    return minOf(window.width / 800f, window.height / 470f).coerceIn(0.5f, 4f)
+}
 private fun account() = SafeDriftClient.username(Minecraft.getInstance())
 private fun isOwner() = OwnerDevelopmentClient.owner(account())
 private fun active() = SafeDriftClient.hypixel(Minecraft.getInstance())
@@ -41,7 +44,7 @@ private fun status(): String {
 private data class View(
     val account: String, val data: TrackerData.Snapshot?, val status: String, val loading: Boolean,
     val owner: Boolean, val paired: Boolean, val devStatus: String, val devMessage: String,
-    val devBusy: Boolean, val needsKey: Boolean, val service: Boolean
+    val devBusy: Boolean, val needsKey: Boolean, val service: Boolean, val scale: Float
 )
 private fun currentView(): View {
     val t = SafeDriftClient.tracker
@@ -52,7 +55,7 @@ private fun currentView(): View {
     val data = t.data?.takeIf { it.player().equals(username, ignoreCase = true) }
     return View(username, data, status(), t.loading, owner, owner && d.paired(),
         if (owner) d.status() else "", if (owner) d.message else "",
-        owner && d.busy, owner && d.needsKey(), SafeDriftClient.config.serviceAvailable())
+        owner && d.busy, owner && d.needsKey(), SafeDriftClient.config.serviceAvailable(), workspaceScale(Minecraft.getInstance()))
 }
 
 private val Workspace = component("SafeDriftWorkspace") {
@@ -60,6 +63,7 @@ private val Workspace = component("SafeDriftWorkspace") {
     var page by useState(Page.OVERVIEW)
     var notice by useState("")
     useInterval(400L) { view = currentView() }
+    useScreenScale(view.scale)
     val visiblePage = if (page == Page.DEVELOPMENT && !view.owner) Page.OVERVIEW else page
     fun navigate(next: Page) {
         if (next == Page.DEVELOPMENT && !isOwner()) return
