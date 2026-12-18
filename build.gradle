@@ -66,3 +66,12 @@ tasks.register('verifyProfileConnection', JavaExec) {
 tasks.named('check') {
     dependsOn 'verifyWorkspace', 'verifyTrackerData', 'verifyProfileConnection'
 }
+tasks.register('verifyOwnerDevelopment', JavaExec) {
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'net.safedrift.mod.OwnerDevelopmentTest'
+    enableAssertions = true
+}
+tasks.named('check') {
+    dependsOn 'verifyOwnerDevelopment'
+}

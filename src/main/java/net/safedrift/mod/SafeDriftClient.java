@@ -7,11 +7,17 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import java.util.Locale;
 
 public final class SafeDriftClient implements ClientModInitializer{
     static Config config;
     static final TrackerClient tracker=new TrackerClient();
+    static final OwnerDevelopmentClient development=new OwnerDevelopmentClient();
+    private static final SystemToast.SystemToastId DEV_TOAST=new SystemToast.SystemToastId(6000L);
+    private static boolean keyAlerted=false;
+    private static int ownerRevision=0;
     static boolean wasHypixel=false;
     private static String lastAccount="";
     private static boolean openRequested=false;
@@ -39,9 +45,21 @@ public final class SafeDriftClient implements ClientModInitializer{
             boolean active=hypixel(mc);
             String account=username(mc);
             boolean changed=!account.equals(lastAccount);
-            if(changed||(wasHypixel&&!active)){tracker.clear();observed.clear();}
+            if(changed){development.account(account);keyAlerted=false;}
+            boolean ownerChanged=development.revision!=ownerRevision;
+            ownerRevision=development.revision;
+            if(changed||(wasHypixel&&!active)||ownerChanged){tracker.clear();observed.clear();}
             lastAccount=account;
-            if(active&&(!wasHypixel||changed)&&config.syncAllowed())tracker.tick(account,config,false);
+            if(active&&(!wasHypixel||changed)){
+                development.check(account,config);keyAlerted=false;
+            }
+            if(active&&(!wasHypixel||changed||ownerChanged)&&config.syncAllowed())tracker.tick(account,config,false);
+            if(active&&OwnerDevelopmentClient.owner(account)&&development.needsKey()){
+                if(!keyAlerted){
+                    keyAlerted=true;
+                    SystemToast.addOrUpdate(mc.gui.toastManager(),DEV_TOAST,Component.literal("SafeDrift Development"),Component.literal("Development key required. Open /safedriftqol → Development."));
+                }
+            } else keyAlerted=false;
             if(active && (++localTicks%40==0 || !wasHypixel || changed))observed.observe(mc);
             wasHypixel=active;
             if(openRequested){

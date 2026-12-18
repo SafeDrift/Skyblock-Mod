@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 — Owner Development
+- Add a Development tab visible to the SafeDrift Minecraft account only.
+- Require independent owner bearer authentication for the development service; a claimed IGN is not authorization.
+- Add masked credential entry, owner pairing, server-side validated development key rotation, and private status/expiry alerts.
+- Keep development keys isolated from the public registered application key. No client key persistence or automatic key generation.
+- Add owner credential regression tests and protected key-store tests. The review JAR remains unconfigured until the owner service is deployed and paired.
+
 ## 0.1.3 — Automatic profile detection
 - Remove the endpoint entry, manual enable workflow and connection setup button from the player-facing UI.
 - Read the signed-in Minecraft session automatically and display the selected SkyBlock profile when available.

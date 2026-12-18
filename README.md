@@ -1,4 +1,4 @@
-# SafeDrift Mod v0.1.3 — Automatic Profile Detection
+# SafeDrift Mod v0.1.4 — Owner Development Workspace
 
 ## What this is
 The first standalone SafeDrift Fabric client, not an embedded website. It uses the same dark-gray/cyan visual language as the existing Server Manager, while its own dedicated data service runs independently. The existing SkyBlock website and Server Manager were not changed. The service is designed around a versioned read-only JSON contract so a website can later share its data instead of duplicating expensive market scans. The new service is not yet deployed.
@@ -13,19 +13,27 @@ The first standalone SafeDrift Fabric client, not an embedded website. It uses t
 - Local inventory observations are only an icon source and observed-item count, not complete ownership. Data comes from the Hypixel API. If Hypixel has not reported a selected profile or API settings hide data, treat it as unavailable. Profile switches can take a few minutes to propagate.
 - Clicking a priced row opens route details. Where a verified listing UUID or a Bazaar search is present, click Open item. It sends only the user-requested market navigation command, with strict argument validation. It never buys/bids/clicks inventory or executes arbitrary commands. Auction listings may sell or change before opening; Bazaar access depends on game rules.
 
+## Owner-only development workspace
+The Development tab is visible when the Minecraft session name is SafeDrift. The name is a UI visibility check only, not an authentication mechanism. Before key management works, the publisher must deploy the server-side development routes and pair the owner client using a private random bearer token generated on the server. The token is retained in the owner's local config file (not the API key); rotate it if exposed.
+- The key field is masked and cleared after submitting. The development key is validated against Hypixel and saved in the owner's protected server-side file, not in the client JAR, preferences, or Git.
+- The owner development profile route uses only the SafeDrift account. The public profile route continues to require its own registered application key and never uses the development key, even if that key is valid.
+- A confirmed Hypixel 401/403 on an owner development profile request triggers a one-time in-game alert and a Development status message; 429/temporary service failures do not remove the key. No background polling of player stats is introduced.
+- A rejected replacement does not overwrite the previously stored key. Unpairing removes the locally stored bearer token, not the server key. See data-service/README.md for setup.
+- A review JAR without a bundled service address shows the Development tab to SafeDrift but does not accept any credentials. Do not publish a development-only service as a friend-facing API.
+
 ## Independent owner data service
 See data-service/README.md. The service uses a separately registered Hypixel API application, public item and market data, and bounded community metadata. It uses no existing tracker installation, private Server Manager API, or website endpoint. No credentials are included in any deliverable. The old website continues running as it did before.
 
 ## Share with friends
 The supplied review JAR lacks a service endpoint because a new service has not yet been deployed. Once deployed and verified, the owner can set the public HTTPS endpoint as the repository Actions variable SAFEDRIFT_TRACKER_ENDPOINT. GitHub will then package the service address into subsequent builds. Alternatively, the owner can configure a friend-ready JAR locally:
 
-    python configure_share.py SafeDrift-Mod-26.3-0.1.3.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.3-friends.jar
+    python configure_share.py SafeDrift-Mod-26.3-0.1.4.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.4-friends.jar
 
 Replace the placeholder with the actual approved HTTPS endpoint. Distribute only the resulting JAR and version requirements. Fresh and upgraded installs automatically sync on joining Hypixel unless deliberately paused using the new privacy preference. Legacy endpoint and enabled fields are ignored, while local HUD preferences are preserved. No API keys, endpoint entry, username or profile selection. Only the Minecraft username is transmitted to the bundled service while connected to Hypixel. Public data is not authentication; do not introduce private account/administrator features into the public API. Hypixel API rules prohibit sharing or embedding API keys, require app registration, and prohibit continuous profile stats polling. The client loads on join or UI open subject to cache and manual refresh, not periodic polling.
 
 ## Build details
 Gradle wrapper (pinned Gradle 9.8.2 distribution) and pinned Fabric build source included. Windows: gradlew.bat build; Linux: ./gradlew build. Java 25 required. The publisher may pass -PtrackerEndpoint=<public HTTPS URL> to Gradle or use configure_share.py after compilation. Do not bundle any Hypixel API key.
-The original 0.1.1 review JAR was also built directly against official Minecraft/Fabric libraries. GitHub Actions now compiles the project with the pinned Gradle distribution. The Java smoke tests and Python unit tests run before a review JAR is uploaded. Actual in-game rendering and live end-to-end API verification are still pending for 0.1.3.
+The original 0.1.1 review JAR was also built directly against official Minecraft/Fabric libraries. GitHub Actions now compiles the project with the pinned Gradle distribution. The Java smoke tests and Python unit tests run before a review JAR is uploaded. Actual in-game rendering and live end-to-end API verification are still pending for 0.1.4.
 
 ## v0.1 scope and honest limitations
 - Accessory plan uses observed exact accessory power lore, community family metadata, clean BIN data and conservative recombobulator estimates. New/ambiguous progression families, crafting routes, enrichments, max MP and exact family completeness need more work. The portfolio's previous tracker is mature and remains the reference, not a dependency.

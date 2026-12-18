@@ -36,3 +36,7 @@ data-service/data/
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 *.zip
+
+# Owner authentication is local only
+safedrift-owner-token
+.development-*

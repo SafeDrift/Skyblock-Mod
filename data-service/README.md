@@ -20,3 +20,39 @@ https://developer.hypixel.net/policies/
 https://api.hypixel.net/
 https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO
 https://github.com/Campionnn/SkyShards
+
+## Owner development key rotation (separate from public tracking)
+
+Developer keys are intended for development only. For a non-monetized personal
+project or small friend group, register the separate application and use its
+approved application key for the public profile route. Never use development
+keys to supplement production or bypass limits.
+
+The private development routes are disabled unless the server operator configures:
+- `SAFEDRIFT_MOD_OWNER_TOKEN`: a unique randomly generated URL-safe secret of 32–128 characters; generate locally with Python's `secrets.token_urlsafe(32)`. Keep it in a protected service environment file. Enter it in the owner's Development tab once over the publisher's HTTPS service. Never include the real token in a distribution JAR, repository, logs or screenshots.
+- `SAFEDRIFT_MOD_DEVELOPMENT_KEY_FILE`: an absolute path to a file outside the repository, in a directory owned by the service user with mode 0700. Existing credential files must be regular, service-user-owned and mode 0600. The service creates/replaces this file atomically with mode 0600 after a key is validated. Do not share it.
+
+The service may start in isolated development mode without a registered public
+app key; the public profile route then returns unavailable to everyone. It
+never falls back to the owner development credential. Through a distinct
+publisher-controlled HTTPS reverse proxy, publish only the following private
+routes in addition to the existing public routes:
+- GET /api/mod/v1/development/status
+- POST /api/mod/v1/development/key (small JSON body)
+- GET /api/mod/v1/development/profile (always the configured owner SafeDrift)
+
+Require TLS, preserve the Authorization bearer header, enforce request size and
+rate limits, and ensure neither request bodies nor authorization headers are
+logged. The backend itself rejects all unauthenticated owner requests;
+the Minecraft username alone is not authentication. Keep the service bound to
+loopback and never expose its port directly. Pairing authenticates the owner using
+the secret, not the display name. Do not expose these routes through Server
+Manager. Verify all routes in an owner-only rehearsal before enabling them in a
+shared build.
+
+The server only validates a new key on submission and uses it on owner-requested
+profile access (subject to local cache/cooldown). There is no continuous
+upstream status polling. Confirmed 401/403 invalidates the key and prompts the
+owner on the next failed owner profile request; rate limits and upstream outages
+do not invalidate it. Validation always addresses the hard-coded owner, not a
+caller-supplied profile or URL. Key material is never returned in any response.

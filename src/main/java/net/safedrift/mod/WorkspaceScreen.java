@@ -9,13 +9,15 @@ import java.util.*;
 import static net.safedrift.mod.Theme.*;
 
 final class WorkspaceScreen extends Screen {
-    enum Tab {OVERVIEW("Overview"),ACCESSORIES("Accessories"),ATTRIBUTES("Attributes"),PETS("Pets"),SETTINGS("Settings");final String label;Tab(String s){label=s;}}
+    enum Tab {OVERVIEW("Overview"),ACCESSORIES("Accessories"),ATTRIBUTES("Attributes"),PETS("Pets"),DEVELOPMENT("Development"),SETTINGS("Settings");final String label;Tab(String s){label=s;}}
     private Tab tab=Tab.OVERVIEW;
     private String query="",notice="";
     private boolean all=false,sort=false,overviewHasData;
     private int scroll=0,side,left,right,tableY,viewWidth,viewHeight;
     private WorkspaceLayout layout;
     private EditBox search;
+    private SecretEditBox credential;
+    private boolean ownerPaired;
     private TrackerData.Row detail;
     private List<TrackerData.Row> visible=List.of();
     WorkspaceScreen(){super(Component.literal("SafeDrift"));}
@@ -23,21 +25,50 @@ final class WorkspaceScreen extends Screen {
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float d){}
     private boolean trackerTab(){return tab==Tab.ACCESSORIES||tab==Tab.ATTRIBUTES||tab==Tab.PETS;}
     private String sectionKey(){return tab.name().toLowerCase(Locale.ROOT);}
-    private void switchTo(Tab t){tab=t;query="";scroll=0;detail=null;visible=List.of();notice="";rebuild();}
+    private void switchTo(Tab t){
+        if(t==Tab.DEVELOPMENT&&!OwnerDevelopmentClient.owner(SafeDriftClient.username(minecraft)))return;
+        if(credential!=null)credential.setValue("");
+        tab=t;query="";scroll=0;detail=null;visible=List.of();notice="";rebuild();
+        if(t==Tab.DEVELOPMENT)SafeDriftClient.development.check(SafeDriftClient.username(minecraft),SafeDriftClient.config);
+    }
     private void rebuild(){clearWidgets();init();}
     @Override protected void init(){
         layout=WorkspaceLayout.fit(width,height,minecraft.getWindow().getGuiScale());
         viewWidth=layout.width();viewHeight=layout.height();
         side=viewWidth<420?88:124;left=side+12;right=viewWidth-13;
-        search=null;
+        search=null;credential=null;
+        boolean owner=OwnerDevelopmentClient.owner(SafeDriftClient.username(minecraft));
+        if(!owner&&tab==Tab.DEVELOPMENT)tab=Tab.OVERVIEW;
+        ownerPaired=SafeDriftClient.development.paired();
         overviewHasData=SafeDriftClient.tracker.data!=null;
         int y=45;
         for(Tab t:Tab.values()){
+            if(t==Tab.DEVELOPMENT&&!owner)continue;
             if(t==Tab.SETTINGS)y=Math.max(y+3,viewHeight-49);
-            action(8,y,side-16,22,t.label,t==tab,()->switchTo(t));y+=26;
+            action(8,y,side-16,22,t==Tab.DEVELOPMENT&&SafeDriftClient.development.needsKey()?"Development !":t.label,t==tab,()->switchTo(t));y+=26;
         }
         action(viewWidth-31,6,25,20,"×",false,this::onClose);
-        if(tab==Tab.SETTINGS){
+        if(tab==Tab.DEVELOPMENT){
+            if(SafeDriftClient.config.serviceAvailable()){
+                int fieldW=Math.min(420,right-left)-16;
+                credential=new SecretEditBox(font,left+8,105,fieldW,20,ownerPaired?"Development key":"Owner pairing token");
+                credential.setHint(Component.literal(ownerPaired?"Paste new development key":"Enter owner pairing token"));
+                addRenderableWidget(credential);
+                action(left+8,132,Math.min(141,fieldW),20,ownerPaired?"Validate & save key":"Pair owner service",true,()->{
+                    if(SafeDriftClient.development.busy)return;
+                    String value=credential.getValue().strip();credential.setValue("");
+                    if(ownerPaired)SafeDriftClient.development.submit(SafeDriftClient.username(minecraft),SafeDriftClient.config,value);
+                    else SafeDriftClient.development.pair(SafeDriftClient.username(minecraft),SafeDriftClient.config,value);
+                });
+                if(ownerPaired){
+                    action(left+8,158,Math.min(124,fieldW),20,"Check status",false,()->{
+                        SafeDriftClient.development.check(SafeDriftClient.username(minecraft),SafeDriftClient.config);
+                        if(SafeDriftClient.hypixel(minecraft)&&SafeDriftClient.config.syncAllowed())SafeDriftClient.tracker.requestRefresh(SafeDriftClient.username(minecraft),SafeDriftClient.config);
+                    });
+                    if(fieldW>=190)action(left+138,158,52,20,"Unpair",false,()->SafeDriftClient.development.unpair(SafeDriftClient.username(minecraft)));
+                }
+            }
+        }else if(tab==Tab.SETTINGS){
             int fieldWidth=Math.min(420,right-left);
             action(left+8,94,Math.min(146,fieldWidth-16),20,SafeDriftClient.config.automaticSync?"Pause automatic sync":"Resume automatic sync",false,()->{
                 Config c=SafeDriftClient.config;
@@ -76,6 +107,7 @@ final class WorkspaceScreen extends Screen {
     }
     @Override public void tick(){
         super.tick();
+        if(tab==Tab.DEVELOPMENT&&(!OwnerDevelopmentClient.owner(SafeDriftClient.username(minecraft))||ownerPaired!=SafeDriftClient.development.paired()))rebuild();
         if(tab==Tab.OVERVIEW&&overviewHasData!=(SafeDriftClient.tracker.data!=null))rebuild();
     }
     private void tile(int bx,int by,int bw,int bh,Tab target,String subtitle){
@@ -120,8 +152,21 @@ final class WorkspaceScreen extends Screen {
         txt(g,"SKYBLOCK WORKSPACE",16,19,MUTED,Math.max(0,side-20));
         txt(g,tab.label,left,11,TEXT,right-left-35);
         var tr=SafeDriftClient.tracker;var d=tr.data;
-        txt(g,"v0.1.3",8,viewHeight-15,MUTED,side-12);
-        if(tab==Tab.SETTINGS){
+        txt(g,"v0.1.4",8,viewHeight-15,MUTED,side-12);
+        if(tab==Tab.DEVELOPMENT){
+            int cardW=Math.min(420,right-left);
+            panel(g,left,39,cardW,Math.min(173,viewHeight-56));
+            txt(g,"Owner development",left+8,48,ACCENT,cardW-16);
+            txt(g,"Minecraft account: "+SafeDriftClient.username(minecraft),left+8,61,TEXT,cardW-16);
+            boolean service=SafeDriftClient.config.serviceAvailable();
+            txt(g,service?SafeDriftClient.development.status():"Owner service pending deployment",left+8,74,SafeDriftClient.development.needsKey()?YELLOW:MUTED,cardW-16);
+            if(service){
+                txt(g,ownerPaired?"Development key (stored on owner server)":"Owner pairing (one time)",left+8,91,TEXT,cardW-16);
+                wrapped(g,SafeDriftClient.development.message,left+8,185,cardW-16,2,MUTED);
+            }else{
+                wrapped(g,"Your private key manager will be enabled when the authenticated owner service is deployed. No keys are stored in this review JAR.",left+8,91,cardW-16,4,MUTED);
+            }
+        }else if(tab==Tab.SETTINGS){
             panel(g,left,39,Math.min(420,right-left),82);
             int cardW=Math.min(420,right-left);
             txt(g,"Automatic profile detection",left+8,45,ACCENT,cardW-16);
@@ -221,10 +266,10 @@ final class WorkspaceScreen extends Screen {
     @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){return super.mouseDragged(workspaceEvent(event),dx/layout.scale(),dy/layout.scale());}
     @Override public boolean mouseScrolled(double rawX,double rawY,double horizontal,double vertical){
         double mx=layout.localX(rawX),my=layout.localY(rawY);
-        if(mx<left||mx>=right||my<32||my>=viewHeight||tab==Tab.SETTINGS)return super.mouseScrolled(mx,my,horizontal,vertical);
+        if(mx<left||mx>=right||my<32||my>=viewHeight||tab==Tab.SETTINGS||tab==Tab.DEVELOPMENT)return super.mouseScrolled(mx,my,horizontal,vertical);
         scroll=Math.max(0,scroll-(int)(vertical*27));if(detail!=null)scroll=Math.min(scroll,Math.max(0,detail.details().size()*23-(viewHeight-174)));
         if(tab==Tab.OVERVIEW&&SafeDriftClient.tracker.data!=null){int cols=right-left>=300?3:2;int count=SafeDriftClient.tracker.data.sections().get("overview").metrics().size();scroll=Math.min(scroll,Math.max(0,83+((count+cols-1)/cols)*34+45-viewHeight));}
         return true;
     }
-    @Override public void onClose(){minecraft.gui.setScreen(null);}
+    @Override public void onClose(){if(credential!=null)credential.setValue("");minecraft.gui.setScreen(null);}
 }

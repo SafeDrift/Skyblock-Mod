@@ -7,6 +7,7 @@ from urllib.parse import urlsplit,parse_qs
 from decimal import Decimal
 from nbt_reader import decode
 import attributes,fusion,pet_foundation
+from development import DevelopmentStore, DevelopmentError, KeyRejected, OWNER_NAME
 
 API='https://api.hypixel.net/v2'
 NEU='https://raw.githubusercontent.com/NotEnoughUpdates/NotEnoughUpdates-REPO/master/constants/'
@@ -16,6 +17,7 @@ POWER={'COMMON':3,'UNCOMMON':5,'RARE':8,'EPIC':12,'LEGENDARY':16,'MYTHIC':22,'DI
 NEXT=dict(zip(list(POWER)[:5],list(POWER)[1:6]))
 NO_RECOMB={'PANDORAS_BOX','BOOK_OF_PROGRESSION','BEASTSLAYERS_CODEX','RUNEBOOK','PULSE_RING','HEGEMONY_ARTIFACT','VOTER_BADGE','VOTER_BADGE_VIP','VOTER_BADGE_ELITE','VOTER_BADGE_SUPREME'}
 KEY=os.environ.get('SAFEDRIFT_MOD_HYPIXEL_KEY','').strip()
+DEV=DevelopmentStore(os.environ.get('SAFEDRIFT_MOD_OWNER_TOKEN','').strip(),os.environ.get('SAFEDRIFT_MOD_DEVELOPMENT_KEY_FILE','').strip())
 LOCK=threading.RLock();CACHE=OrderedDict();ATTEMPTS=deque();INFLIGHT=set();BACKOFF=0
 STATE={'items':{},'parents':{},'pets':{},'xp':{},'shards':None,'offers':{},'pet_offers':{},'bazaar':{},'market_stamp':0,'bazaar_stamp':0,'catalog_stamp':0}
 WAKE=threading.Event()
@@ -229,16 +231,62 @@ def worker():
                 try:func()
                 except Exception as e:print(k,'refresh unavailable:',type(e).__name__,flush=True)
         WAKE.wait(30);WAKE.clear()
+def development_profile(key):
+    try:
+        uid=get('https://api.mojang.com/users/profiles/minecraft/'+OWNER_NAME,maxsize=16384)['id']
+        if not re.fullmatch(r'[a-f0-9]{32}',uid):raise ValueError('invalid owner ID')
+    except Exception:
+        raise DevelopmentError('owner_profile_unavailable',503)
+    try:
+        raw=get(API+'/skyblock/profiles?uuid='+uid,key)
+    except urllib.error.HTTPError as e:
+        if e.code in (401,403):raise KeyRejected()
+        raise DevelopmentError('upstream_rate_limited' if e.code==429 else 'upstream_unavailable',429 if e.code==429 else 503)
+    except Exception:
+        raise DevelopmentError('upstream_unavailable',503)
+    try:p,m=selected(raw,uid)
+    except ValueError:return None
+    with LOCK:s=dict(STATE)
+    return profile_result(OWNER_NAME,p,m,s)
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def reply(self,status,data):
         b=json.dumps(data,allow_nan=False,separators=(',',':')).encode()
         if len(b)>2_000_000:status,b=503,b'{"error":"response too large"}'
         self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(b)
+    def development_auth(self):
+        if not DEV.enabled:
+            self.reply(404,{'code':'development_disabled'});return False
+        if not DEV.authorized(self.headers.get('Authorization')):
+            self.reply(401,{'code':'owner_auth_required'});return False
+        return True
+    def development_get(self,path):
+        if not self.development_auth():return
+        try:
+            d=DEV.status() if path.endswith('/status') else DEV.profile(development_profile)
+            return self.reply(200,d)
+        except DevelopmentError as e:return self.reply(e.status,{'code':e.code})
+        except Exception:return self.reply(503,{'code':'development_unavailable'})
+    def do_POST(self):
+        if self.path!='/api/mod/v1/development/key':return self.reply(404,{'code':'not_found'})
+        if not self.development_auth():return
+        try:
+            n=int(self.headers.get('Content-Length','0'))
+            if not 1<=n<=512 or self.headers.get('Content-Type','').split(';')[0].strip()!='application/json':
+                return self.reply(400,{'code':'invalid_request'})
+            self.connection.settimeout(10)
+            payload=json.loads(self.rfile.read(n))
+            if not isinstance(payload,dict) or set(payload)!={'key'}:return self.reply(400,{'code':'invalid_request'})
+            return self.reply(200,DEV.submit(payload['key'],development_profile))
+        except DevelopmentError as e:return self.reply(e.status,{'code':e.code})
+        except (ValueError,TypeError,UnicodeError):return self.reply(400,{'code':'invalid_request'})
+        except Exception:return self.reply(503,{'code':'development_unavailable'})
     def do_GET(self):
         global BACKOFF
         if len(self.path)>512:return self.reply(414,{'error':'URL too long'})
         u=urlsplit(self.path)
+        if u.path in ('/api/mod/v1/development/status','/api/mod/v1/development/profile') and not u.query:return self.development_get(u.path)
         if u.path=='/healthz' and not u.query:return self.reply(200,{'schema':1,'catalog_ready':bool(STATE['catalog_stamp']),'market_ready':bool(STATE['market_stamp'])})
         if u.path!='/api/mod/v1/profile':return self.reply(404,{'error':'not found'})
         try:q=parse_qs(u.query,max_num_fields=2,keep_blank_values=True)
@@ -269,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             with LOCK:INFLIGHT.discard(k)
 def main():
-    if not KEY:raise SystemExit('Set a registered mod application key in SAFEDRIFT_MOD_HYPIXEL_KEY on the owner server only.')
+    if not KEY and not DEV.enabled:raise SystemExit('Configure a registered app key or the isolated owner development service.')
     threading.Thread(target=worker,daemon=True).start()
     server=ThreadingHTTPServer(('127.0.0.1',8791),Handler);print('SafeDrift Mod data service on 127.0.0.1:8791',flush=True);server.serve_forever()
 if __name__=='__main__':main()

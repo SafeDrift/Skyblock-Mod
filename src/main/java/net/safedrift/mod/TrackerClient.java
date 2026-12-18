@@ -22,7 +22,9 @@ final class TrackerClient {
     synchronized void tick(String player,Config config,boolean force){
         if(!config.syncAllowed()||!player.matches("[A-Za-z0-9_]{1,16}"))return;
         URI base=config.serviceEndpoint();
-        reset(player.toLowerCase(java.util.Locale.ROOT)+"|"+base);
+        String ownerToken=SafeDriftClient.development.tokenFor(player);
+        boolean development=ownerToken!=null;
+        reset(player.toLowerCase(java.util.Locale.ROOT)+"|"+base+(development?"|development":"|public"));
         long now=System.currentTimeMillis();
         if(loading||now<due)return;
         loading=true;due=now+(force?60_000:INTERVAL);status="Syncing selected profile";
@@ -30,13 +32,21 @@ final class TrackerClient {
         executor.execute(()->{
             TrackerData.Snapshot snapshot=null;String result;long delay=INTERVAL;
             try {
-                URI url=URI.create(base+"?player="+URLEncoder.encode(player,StandardCharsets.UTF_8));
-                HttpRequest req=HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(60)).header("Accept","application/json")
-                    .header("User-Agent","SafeDrift-Mod/0.1.3").GET().build();
+                URI url=development?OwnerDevelopmentClient.route(base,"profile"):URI.create(base+"?player="+URLEncoder.encode(player,StandardCharsets.UTF_8));
+                HttpRequest.Builder builder=HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(65)).header("Accept","application/json")
+                    .header("User-Agent","SafeDrift-Mod/0.1.4");
+                if(development)builder.header("Authorization","Bearer "+ownerToken);
+                HttpRequest req=builder.GET().build();
                 HttpResponse<InputStream> response=http.send(req,HttpResponse.BodyHandlers.ofInputStream());
                 try(InputStream in=response.body()){
                     int code=response.statusCode();
-                    if(code==429){delay=300_000;throw new IOException("Tracker busy — retry scheduled");}
+                    if(development&&code!=200){
+                        String ownerCode=OwnerDevelopmentClient.responseCode(in);
+                        synchronized(this){if(serial==generation)SafeDriftClient.development.profileStatus(ownerCode);}
+                        if(code==409)throw new IOException("Development key required — see Development");
+                        if(code==401)throw new IOException("Owner authentication required");
+                    }
+                    if(code==429){delay=300_000;throw new IOException("Tracker busy — retry on next profile refresh");}
                     if(code==404)throw new IOException("Selected profile or mod API not found");
                     if(code==503)throw new IOException("Tracker service unavailable");
                     if(code!=200)throw new IOException("Tracker returned HTTP "+code);
@@ -50,7 +60,7 @@ final class TrackerClient {
             catch(Exception e){result="Tracker response unavailable or incompatible";}
             synchronized(this){
                 if(serial!=generation)return;
-                if(snapshot!=null)data=snapshot;
+                if(snapshot!=null){data=snapshot;if(development)SafeDriftClient.development.profileStatus("key_valid");}
                 status=result;loading=false;due=System.currentTimeMillis()+delay;
             }
         });
