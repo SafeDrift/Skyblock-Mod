@@ -6,7 +6,7 @@ import net.sbo.guilib.core.dsl.*
 import net.sbo.guilib.fabric.GuiLib
 import java.util.Locale
 
-/** Original SafeDrift UI built on GuiLib; the Java tracker and owner service remain unchanged. */
+/** Original SafeDrift UI built on GuiLib; rendering native items from scoped catalog metadata. */
 object WorkspaceUi {
     @JvmStatic fun open() {
         val mc = Minecraft.getInstance()
@@ -99,7 +99,7 @@ private val Workspace = component("SafeDriftWorkspace") {
                 div(className = "nav-group") { +"PREFERENCES" }
                 if (view.owner) nav(Page.DEVELOPMENT, visiblePage, view.needsKey) { navigate(Page.DEVELOPMENT) }
                 nav(Page.SETTINGS, visiblePage, false) { navigate(Page.SETTINGS) }
-                div(className = "version") { +"v0.1.6" }
+                div(className = "version") { +"v0.1.7" }
             }
             div(className = "main", key = visiblePage.name) {
                 div(className = "page-heading") {
@@ -116,6 +116,9 @@ private val Workspace = component("SafeDriftWorkspace") {
                                 view = currentView()
                             }) { +(if (view.loading) "Refreshing…" else "Refresh") }
                     }
+                }
+                if (view.data?.serviceVersion()?.isBlank() == true && visiblePage !in listOf(Page.SETTINGS, Page.DEVELOPMENT)) {
+                    div(className = "tracker-warning") { +"Backend update needed. Upgrade the SafeDrift Mod service for item textures and corrected plans." }
                 }
                 when (visiblePage) {
                     Page.OVERVIEW -> Overview(OverviewProps(view, ::navigate))
@@ -183,7 +186,7 @@ private val Overview = component<OverviewProps>("Overview") { props ->
         }
         div(className = "metrics overview-metrics") {
             metric("Magical Power", value("Magical Power"))
-            metric("Observed bag items", value("Observed bag items"))
+            metric("Accessory bag", value("Observed bag items"))
             metric("Profile sync", data?.let { "${((System.currentTimeMillis()/1000-it.refreshedAt())/60).coerceAtLeast(0)}m ago" } ?: "Pending")
         }
         div(className = "section-title") { +"Progression" }
@@ -240,7 +243,7 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
             button(className = "secondary back", onClick = { selected = null; marketNotice = "" }) { +"‹ Back to upgrades" }
             div(className = "detail-card") {
                 div(className = "detail-heading") {
-                    item(SafeDriftClient.observed.icon(chosen.id(), props.page.section()), className = "large-icon", decorations = false)
+                    item(SafeDriftClient.observed.icon(chosen, props.page.section()), className = "large-icon", decorations = false)
                     div(className = "card-copy") {
                         div(className = "detail-title", style = rarity(chosen.rarity())) { +chosen.name() }
                         div(className = "muted") { +chosen.action() }
@@ -249,6 +252,8 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
                 div(className = "metrics") {
                     metric("Cost", TrackerData.coins(chosen.cost()))
                     metric("Progress", chosen.progress().ifBlank { "—" })
+                    if (chosen.efficiency() != null) metric("Coins / MP", TrackerData.coins(chosen.efficiency()))
+                    if (chosen.cumulative() != null) metric("Up to here", TrackerData.coins(chosen.cumulative()))
                 }
                 if (!chosen.complete() && MarketAction.command(chosen.auctionId(), chosen.bazaarSearch()) != null) {
                     button(className = "primary", onClick = {
@@ -281,14 +286,20 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
             input(className = "search", value = query, placeholder = "Search upgrades…", maxLength = 80,
                 onChange = { query = it.value; index = 0 })
             button(className = if (all) "secondary chosen" else "secondary", onClick = { all = !all; index = 0 }) {
-                +(if (all) "All items" else "Missing")
+                +(if (all) "All items" else "Missing only")
             }
-            button(className = "secondary", onClick = { sortName = !sortName; index = 0 }) { +(if (sortName) "Name" else "Plan") }
+            button(className = "secondary", onClick = { sortName = !sortName; index = 0 }) { +(if (sortName) "A–Z" else if (props.page == Page.ACCESSORIES) "Coins / MP" else "Plan order") }
         }
-        if (section.note().isNotBlank()) div(className = "muted small") { +section.note() }
+        if (section.note().isNotBlank()) {
+            val warning = listOf("unavailable", "stale", "review", "withheld", "fallback", "incomplete", "may not apply").any { section.note().contains(it, ignoreCase = true) }
+            if (warning) div(className = "tracker-warning") { +section.note() }
+        }
         div(className = "table-head") {
-            span(className = "row-main") { +"${filtered.size} upgrades" }
-            span(className = "row-cost") { +"Coins" }
+            span(className = "row-main") { +"${filtered.size} ${if (all) "items" else "upgrades"}" }
+            tooltip(section.note() + if (props.page != Page.PETS) " Up to here follows the original plan order." else "") { span(className = "pricing-info") { +"ⓘ  Pricing" } }
+            if (props.page != Page.PETS) span(className = "row-total") { +"Up to here" }
+            span(className = "row-cost") { +"Price" }
+            span(className = "row-chevron") { +"" }
         }
         scroll(className = "row-list", key = "list:$pageIndex:$query:$all:$sortName") {
             if (filtered.isEmpty()) div(className = "empty") { +"No matching upgrades." }
@@ -296,19 +307,25 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
                 button(className = "upgrade-row", key = "${row.id()}:${row.name()}:$i", onClick = {
                     selected = row.id() + ":" + row.name(); marketNotice = ""
                 }) {
-                    item(SafeDriftClient.observed.icon(row.id(), props.page.section()), className = "row-icon", decorations = false)
+                    div(className = "item-frame", style = "border-color: #%06x;".format(Theme.rarity(row.rarity()) and 0xffffff)) {
+                        item(SafeDriftClient.observed.icon(row, props.page.section()), className = "row-icon", decorations = false)
+                    }
                     div(className = "row-main") {
                         div(className = "row-name", style = rarity(row.rarity())) { +row.name() }
-                        div(className = "muted small") { +(row.action() + if (row.progress().isBlank()) "" else " · " + row.progress()) }
+                        div(className = "row-meta") {
+                            span(className = if (row.complete()) "action-label owned" else if (row.cost() == null) "action-label unpriced" else "action-label") { +row.action() }
+                            if (row.progress().isNotBlank()) span(className = "muted small") { +row.progress() }
+                        }
                     }
+                    if (props.page != Page.PETS) div(className = "row-total muted small") { +TrackerData.coins(row.cumulative()) }
                     div(className = "row-cost") {
                         div(className = "coin") { +TrackerData.coins(row.cost()) }
                         div(className = "muted small") {
                             +(row.efficiency()?.let { TrackerData.coins(it) + "/MP" }
-                                ?: row.cumulative()?.let { "Σ " + TrackerData.coins(it) } ?: "")
+                                ?: "")
                         }
                     }
-                    span(className = "arrow") { +"›" }
+                    span(className = "row-chevron arrow") { +"›" }
                 }
             }
         }

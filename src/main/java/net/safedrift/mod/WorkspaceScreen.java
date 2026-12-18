@@ -152,7 +152,7 @@ final class WorkspaceScreen extends Screen {
         txt(g,"SKYBLOCK WORKSPACE",16,19,MUTED,Math.max(0,side-20));
         txt(g,tab.label,left,11,TEXT,right-left-35);
         var tr=SafeDriftClient.tracker;var d=tr.data;
-        txt(g,"v0.1.6",8,viewHeight-15,MUTED,side-12);
+        txt(g,"v0.1.7",8,viewHeight-15,MUTED,side-12);
         if(tab==Tab.DEVELOPMENT){
             int cardW=Math.min(420,right-left);
             panel(g,left,39,cardW,Math.min(173,viewHeight-56));
@@ -235,7 +235,7 @@ final class WorkspaceScreen extends Screen {
             boolean hover=mx>=left&&mx<right&&my>=Math.max(yy,tableY)&&my<yy+26;
             g.fill(left,yy,right,yy+26,hover?SELECTED:(i%2==0?SURFACE:SIDE));
             g.fill(left,yy+4,left+2,yy+22,Theme.rarity(r.rarity()));
-            g.item(SafeDriftClient.observed.icon(r.id(),sectionKey()),left+4,yy+5);
+            g.item(SafeDriftClient.observed.icon(r,sectionKey()),left+4,yy+5);
             txt(g,r.name(),left+23,yy+4,Theme.rarity(r.rarity()),costX-left-27);
             txt(g,r.action()+(r.progress().isBlank()?"":" · "+r.progress()),left+23,yy+15,MUTED,costX-left-27);
             txt(g,TrackerData.coins(r.cost()),costX,yy+4,r.cost()==null?MUTED:YELLOW,right-costX-3);

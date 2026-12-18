@@ -1,7 +1,7 @@
-# SafeDrift Mod v0.1.6 — Workspace and backend foundation
+# SafeDrift Mod v0.1.7 — Textures and tracker parity
 
 ## What this is
-The first standalone SafeDrift Fabric client, not an embedded website. It uses the same dark-gray/cyan visual language as the existing Server Manager, while its own dedicated data service runs independently. The existing SkyBlock website and Server Manager were not changed. The service is designed around a versioned read-only JSON contract so a website can later share its data instead of duplicating expensive market scans. The new service is built and ready for isolated installation; actual deployment on the owner server is still required.
+The first standalone SafeDrift Fabric client, not an embedded website. It uses the same dark-gray/cyan visual language as the existing Server Manager, while its own dedicated data service runs independently. The existing SkyBlock website and Server Manager were not changed. The service is designed around a versioned read-only JSON contract so a website can later share its data instead of duplicating expensive market scans. The owner deployed the isolated v0.1.6 backend; install the v0.1.7 update to use the new API fields.
 
 ## Client review installation in Prism Launcher
 - Target: Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3 or later, Fabric Language Kotlin 1.14.2+kotlin.2.4.21 or later. GuiLib 0.12.18 is bundled (no separate installation).
@@ -25,15 +25,15 @@ The Development tab is visible when the Minecraft session name is SafeDrift. The
 See data-service/README.md and data-service/deploy/INSTALL.md. The service uses a separately registered Hypixel API application, public item and market data, and bounded community metadata. It uses no existing tracker installation, private Server Manager API, or website endpoint. No credentials are included in any deliverable. The old website continues running as it did before.
 
 ## Share with friends
-The v0.1.6 review JAR includes the owner-approved endpoint https://mod-api.safedrift.net/api/mod/v1/profile. The service must be installed and the Cloudflare Tunnel route verified before it can provide live data. The owner can override the built-in endpoint with the repository Actions variable SAFEDRIFT_TRACKER_ENDPOINT. Alternatively, the owner can configure a friend-ready JAR locally:
+The v0.1.7 review JAR includes the owner-approved endpoint https://mod-api.safedrift.net/api/mod/v1/profile. The service must be installed and the Cloudflare Tunnel route verified before it can provide live data. The owner can override the built-in endpoint with the repository Actions variable SAFEDRIFT_TRACKER_ENDPOINT. Alternatively, the owner can configure a friend-ready JAR locally:
 
-    python configure_share.py SafeDrift-Mod-26.3-0.1.6.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.6-friends.jar
+    python configure_share.py SafeDrift-Mod-26.3-0.1.7.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.7-friends.jar
 
 Replace the placeholder with the actual approved HTTPS endpoint. Distribute only the resulting JAR and version requirements. Fresh and upgraded installs automatically sync on joining Hypixel unless deliberately paused using the new privacy preference. Legacy endpoint and enabled fields are ignored, while local HUD preferences are preserved. No API keys, endpoint entry, username or profile selection. Only the Minecraft username is transmitted to the bundled service while connected to Hypixel. Public data is not authentication; do not introduce private account/administrator features into the public API. Hypixel API rules prohibit sharing or embedding API keys, require app registration, and prohibit continuous profile stats polling. The client loads on join or UI open subject to cache and manual refresh, not periodic polling.
 
 ## Build details
 Gradle wrapper (pinned Gradle 9.8.2 distribution) and pinned Fabric build source included. Windows: gradlew.bat build; Linux: ./gradlew build. Java 25 required. The publisher may pass -PtrackerEndpoint=<public HTTPS URL> to Gradle or use configure_share.py after compilation. Do not bundle any Hypixel API key.
-The original 0.1.1 review JAR was also built directly against official Minecraft/Fabric libraries. GitHub Actions now compiles the project with the pinned Gradle distribution. The Java smoke tests and Python unit tests run before a review JAR is uploaded. Actual in-game rendering and live end-to-end API verification are still pending for 0.1.6.
+The original 0.1.1 review JAR was also built directly against official Minecraft/Fabric libraries. GitHub Actions now compiles the project with the pinned Gradle distribution. The Java smoke tests and Python unit tests run before a review JAR is uploaded. The owner confirmed v0.1.6 live in-game data; v0.1.7 rendering and personal profile comparison remain to be tested.
 
 ## v0.1 scope and honest limitations
 - Accessory plan uses observed exact accessory power lore, community family metadata, clean BIN data and conservative recombobulator estimates. New/ambiguous progression families, crafting routes, enrichments, max MP and exact family completeness need more work. The portfolio's previous tracker is mature and remains the reference, not a dependency.
@@ -59,3 +59,15 @@ See `THIRD_PARTY_NOTICES.md`. GuiLib is included unmodified as a separately repl
 
 ## v0.1.6 design and deployment
 The primary workspace uses an original 512px antialiased SafeDrift shield mark, smaller default frame, three locally saved size presets, short optional entry animations, compact status chip, local player skin head, and progression cards. Verified completion uses explicit catalog-scoped counts from the backend, never counts missing price rows as completion. No stats are simulated when the service is offline. The standalone server installer uses a dedicated user and systemd unit; deployment requires the operator to add a Cloudflare Tunnel route and pair their owner account. It does not change other applications.
+
+## v0.1.7 review update
+Both client and data service must be updated. Existing owner pairing and credentials persist.
+
+- Standalone service now uses the existing SafeDrift tracker catalog-first accessory planner, manual chains, verified recipe paths, exact comparable BINs, highest family target and known recombination rules. Fish Affinity includes the live Heirloom. The selected profile is still retrieved directly, independent of the website.
+- Pet purchase view matches highest permanent rarity per family, including Wisp grouping. This is purchase-only; Kat route and resale features remain deferred. The pet metadata seed stores verified texture hashes from public NEU item definitions (88 target variants at packaging time), not image files. Independent updates fill new targets and listing textures where available.
+- Attributes use exact SkyShards internal product IDs joined to Bazaar order depth, and the verified Packmaster direct-only overlay. Fusion search and cumulative buy depth follow the website planner. Unknown stacks are not guessed.
+- Native item model/skin rendering uses public catalog metadata, the installed server pack, and passively observed menu/inventory items. Resource-pack-only models are not downloaded by this mod. Unresolved icons use a neutral fallback; a missing resource is not a real item texture. Only validated Minecraft texture hashes can be sent to the built-in skin renderer.
+- Compact ledger, rarity-framed item icons, action labels, separate cumulative prices and coins/MP, normal mode warnings, and automatic periodic refresh. New launcher icon uses a high-contrast SafeDrift tile.
+- Same-schema compatibility: old services are visibly flagged for upgrade.
+
+Test your actual profile against the website using the same snapshot and gross purchase settings; different market refresh times can change live prices.

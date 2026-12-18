@@ -5,10 +5,13 @@ import java.util.*;
 
 final class TrackerData {
     record Metric(String label,String value){}
-    record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch){}
+    record Icon(String material,String model,String texture) {
+        static final Icon EMPTY=new Icon("","","");
+    }
+    record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch,Icon icon){}
     record Completion(int completed,int total,String basis) {}
     record Section(String note,List<Metric> metrics,List<Row> rows,Completion completion) {}
-    record Snapshot(String player,String profile,String mode,long refreshedAt,Map<String,Section> sections){}
+    record Snapshot(String player,String profile,String mode,long refreshedAt,Map<String,Section> sections,String serviceVersion){}
     static String str(JsonObject o,String k,String fallback){
         try {JsonElement j=o.get(k);if(j==null||j.isJsonNull()||!j.isJsonPrimitive())return fallback;
             String s=j.getAsString().replaceAll("[\\p{Cntrl}§]"," ").strip();return s.length()>240?s.substring(0,240):s;}
@@ -19,6 +22,15 @@ final class TrackerData {
             double d=j.getAsDouble();return Double.isFinite(d)&&d>=0&&d<=1e18?d:null;}catch(Exception e){return null;}
     }
     static boolean bool(JsonObject o,String k){return o.has(k)&&o.get(k).isJsonPrimitive()&&o.get(k).getAsJsonPrimitive().isBoolean()&&o.get(k).getAsBoolean();}
+    static Icon icon(JsonObject row){
+        if(!row.has("icon")||!row.get("icon").isJsonObject())return Icon.EMPTY;
+        var o=row.getAsJsonObject("icon");
+        String mat=str(o,"material",""),model=str(o,"model",""),texture=str(o,"texture","");
+        if(!mat.matches("[A-Z0-9_]{1,100}"))mat="";
+        if(!model.matches("(?:minecraft|hypixel_skyblock):[a-z0-9_./-]{1,160}")||model.contains(".."))model="";
+        if(!texture.matches("[a-f0-9]{32,64}"))texture="";
+        return new Icon(mat,model,texture);
+    }
     static Snapshot parse(String raw,String expected){
         JsonObject root=JsonParser.parseString(raw).getAsJsonObject();
         if(!"1".equals(str(root,"schema","")))throw new IllegalArgumentException("Incompatible tracker API");
@@ -42,7 +54,7 @@ final class TrackerData {
                     if(details.size()>=100)break;if(d.isJsonPrimitive()){String st=d.getAsString().replaceAll("[\\p{Cntrl}§]"," ");details.add(st.substring(0,Math.min(240,st.length())));}
                 }
                 rows.add(new Row(str(r,"id",""),str(r,"name","Unknown"),str(r,"rarity",""),str(r,"action","Unavailable"),
-                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search","")));
+                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search",""),icon(r)));
             }
             Completion completion=null;
             if(s.has("completion")&&s.get("completion").isJsonObject()){
@@ -56,7 +68,7 @@ final class TrackerData {
         }
         Double stamp=number(root,"refreshed_at");
         if(stamp==null||stamp<1||stamp>System.currentTimeMillis()/1000.0+300)throw new IllegalArgumentException("Invalid profile timestamp");
-        return new Snapshot(player,profile,str(root,"mode","unknown"),stamp.longValue(),Map.copyOf(sections));
+        return new Snapshot(player,profile,str(root,"mode","unknown"),stamp.longValue(),Map.copyOf(sections),str(root,"service_version",""));
     }
     static String coins(Double n){
         if(n==null)return "—";

@@ -1,0 +1,793 @@
+[
+  {
+    "type": "AMMONITE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "a074a7bd976fe6aba1624161793be547d54c835cf422243a851ba09d1e650553"
+    }
+  },
+  {
+    "type": "ANKYLOSAURUS",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "c1aa836b9096c417903299a6c5ab41738c19648ac439fed4bcbe6c32605338dc"
+    }
+  },
+  {
+    "type": "ARMADILLO",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "c1eb6df4736ae24dd12a3d00f91e6e3aa7ade6bbefb0978afef2f0f92461018f"
+    }
+  },
+  {
+    "type": "BABY_YETI",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "ef9f6a57d8f686fedd5185d178550913f48f91b57c9162d70d368b1fd9fe2b52"
+    }
+  },
+  {
+    "type": "BAL",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "c469ba2047122e0a2de3c7437ad3dd5d31f1ac2d27abde9f8841e1d92a8c5b75"
+    }
+  },
+  {
+    "type": "BAT",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "377ade8afb257086fb1861da43c8ae468b8eb0578fada84303858517ba17217e"
+    }
+  },
+  {
+    "type": "BEE",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "9c72c132073ec5a058218d6fbfb4a9970652ced9214d53f4f614b3902fd99a7a"
+    }
+  },
+  {
+    "type": "BINGO",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "texture": "d4cd9c707c7092d4759fe2b2b6a713215b6e39919ec4e7afb1ae2b6f8576674c"
+    }
+  },
+  {
+    "type": "BLACK_CAT",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "8282b5a9bbe2cd3223724023cd4f6ad413f5bb9e0edef81700b8afc3072d04a5"
+    }
+  },
+  {
+    "type": "BLAZE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "b78ef2e4cf2c41a2d14bfde9caff10219f5b1bf5b35a49eb51c6467882cb5f0"
+    }
+  },
+  {
+    "type": "BLUE_WHALE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "9ee72d3435c183dbdda2290cc8fcc9054b6e4d6e8f5338db4f4c1d9a30854b5d"
+    }
+  },
+  {
+    "type": "CHICKEN",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "c6e573262297df2bfa81562498a22a90478e5c96e80d05885d87084de24d2b18"
+    }
+  },
+  {
+    "type": "COPPER_GOLEM",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "3640c1e03b1af816151f27cfd5334414b0cbd2ffead48f3dc03bc177e18948f2"
+    }
+  },
+  {
+    "type": "CROW",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "c31e7e1c614639bbc95a0d81ff7e5f7f606d9b33115cf2bf2a40cdcbbb531324"
+    }
+  },
+  {
+    "type": "DOLPHIN",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "1415d2c543e34bb88ede94d79b9427691fc9be72daad8831a9ef297180546e18"
+    }
+  },
+  {
+    "type": "DROPLET_WISP",
+    "tier": "UNCOMMON",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "b412e70375ec99ee38ae94b30e9b10752d459662b54794dfe66fe6a183c672d3"
+    }
+  },
+  {
+    "type": "EERIE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "c3af70c6ff76ba48f24ee8a2063a5b50bbfabf409f4795248a292f8289f47c98"
+    }
+  },
+  {
+    "type": "ELEPHANT",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "4ef8efea450632d2753a38a23a4f1502a8a685f6e99bf69205ec04420fd64f6"
+    }
+  },
+  {
+    "type": "ENDERMAN",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "9f31c9b5a2bfe7443645b4e7e8ea408b04d554a9200b00afd574ce924b555ecb"
+    }
+  },
+  {
+    "type": "ENDERMITE",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "18ae7046da98dcb33f3ed42f1dc41d08ac8dfa5db3a3860de5b1b5c056804187"
+    }
+  },
+  {
+    "type": "ENDER_DRAGON",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "aec3ff563290b13ff3bcc36898af7eaa988b6cc18dc254147f58374afe9b21b9"
+    }
+  },
+  {
+    "type": "FLYING_FISH",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "b0e2363c2d41a9d323ba625de8c0637063a36fe85a045de275a7b7739ded6051"
+    }
+  },
+  {
+    "type": "FROG",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "45852a95928897746012988fbd5dbaa1b70b7a5fb65157016f4ff3f245374c08"
+    }
+  },
+  {
+    "type": "FROST_WISP",
+    "tier": "RARE",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "1d8ad9936d758c5ea30b0b7cc7c67c2bfcea829ecf2425c0b50fc92a26ae23d0"
+    }
+  },
+  {
+    "type": "GHOUL",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "1e1109bbd1f82c182363ed53b624b688924447f9f68b929674ad37f3cef762a8"
+    }
+  },
+  {
+    "type": "GIRAFFE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "2528ce6ad51fcb6e27c85566e70da351075185f184d910f4996e4311d4a1bfa5"
+    }
+  },
+  {
+    "type": "GLACIAL_WISP",
+    "tier": "EPIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "3e2018feebe1a99177b3cb196d4e44521268b4b3eb56e6419cb0253cdbf0456c"
+    }
+  },
+  {
+    "type": "GLACITE_GOLEM",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "af132a6593876d3c377d503fd66eca3fb938743251f7b16a9870c60b7388c8a3"
+    }
+  },
+  {
+    "type": "GOBLIN",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "7309d8dc35a638a04b915a3b15a1452ceeae0d7ea42bcdadb21b03046987515c"
+    }
+  },
+  {
+    "type": "GOLDEN_DRAGON",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "2e9f9b1fc014166cb46a093e5349b2bf6edd201b680d62e48dbf3af9b0459116"
+    }
+  },
+  {
+    "type": "GOLEM",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "89091d79ea0f59ef7ef94d7bba6e5f17f2f7d4572c44f90f76c4819a714"
+    }
+  },
+  {
+    "type": "GRANDMA_WOLF",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "4e794274c1bb197ad306540286a7aa952974f5661bccf2b725424f6ed79c7884"
+    }
+  },
+  {
+    "type": "GRIFFIN",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "4c27e3cb52a64968e60c861ef1ab84e0a0cb5f07be103ac78da67761731f00c8"
+    }
+  },
+  {
+    "type": "GUARDIAN",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "221025434045bda7025b3e514b316a4b770c6faa4ba9adb4be3809526db77f9d"
+    }
+  },
+  {
+    "type": "HEDGEHOG",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "5f5e835c116e8e200e2e06aa593cab8f1a9f8c40e7f005a9c76f12e24f4c6370"
+    }
+  },
+  {
+    "type": "HERMIT_CRAB",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "26629dfa3fdfef04054024e0156d5e19da5401b1911f59b4bd3982685fe54c2c"
+    }
+  },
+  {
+    "type": "HORSE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "36fcd3ec3bc84bafb4123ea479471f9d2f42d8fb9c5f11cf5f4e0d93226"
+    }
+  },
+  {
+    "type": "HOUND",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "1290ad550c376d0108b5be22dd5a4082a8621cf9d40b2807156ca1950d246207"
+    }
+  },
+  {
+    "type": "JADE_DRAGON",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "4099589796de185787ab92c3066d0d0af832ffad7153a42bb2e2d23598e7ea60"
+    }
+  },
+  {
+    "type": "JELLYFISH",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "64c9ad5400fa660cbd121d4415a33e07fdf20ecf212a6bd4e68a43c7f646f5c4"
+    }
+  },
+  {
+    "type": "JERRY",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "822d8e751c8f2fd4c8942c44bdb2f5ca4d8ae8e575ed3eb34c18a86e93b"
+    }
+  },
+  {
+    "type": "KUUDRA",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "1f0239fb498e5907ede12ab32629ee95f0064574a9ffdff9fc3a1c8e2ec17587"
+    }
+  },
+  {
+    "type": "LION",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "38ff473bd52b4db2c06f1ac87fe1367bce7574fac330ffac7956229f82efba1"
+    }
+  },
+  {
+    "type": "MAGMA_CUBE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "38957d5023c937c4c41aa2412d43410bda23cf79a9f6ab36b76fef2d7c429"
+    }
+  },
+  {
+    "type": "MAMMOTH",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "6b10715732cd1fd49fa1b6187947c307dd4687105cf033840607f9d6234743ad"
+    }
+  },
+  {
+    "type": "MEGALODON",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "a94ae433b301c7fb7c68cba625b0bd36b0b14190f20e34a7c8ee0d9de06d53b9"
+    }
+  },
+  {
+    "type": "MITHRIL_GOLEM",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "c1b2dfe8ed5dffc5b1687bc1c249c39de2d8a6c3d90305c95f6d1a1a330a0b1"
+    }
+  },
+  {
+    "type": "MOLE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "727baaafc09978d4bda73e16afdde85ec13b0f95ad989524c5fcaa717cf06b4a"
+    }
+  },
+  {
+    "type": "MONKEY",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "96e1836c73af42cf3c299fcb56d7342bf305f720be3c8cce2a0fae199794207a"
+    }
+  },
+  {
+    "type": "MOOSHROOM_COW",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "47f1bc3fa91cd86cf4ba7745586d67207b58e7cf27bdf7a717780843785bf9b5"
+    }
+  },
+  {
+    "type": "MOSQUITO",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "52a9fe05bc663efcd12e56a3ccc5ec035bf577b78708548b6f4ffcf1d30eccfe"
+    }
+  },
+  {
+    "type": "OCELOT",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "5657cd5c2989ff97570fec4ddcdc6926a68a3393250c1be1f0b114a1db1"
+    }
+  },
+  {
+    "type": "ORCHID_MANTIS",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "36903a9520564c22bc66b05d2161b23e54ff961284e63e684065ae0781c9cd97"
+    }
+  },
+  {
+    "type": "OWL",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "da3216da54e7368fb40b721239ad95e07ef4f97d93f1c42ff319bab9a53882af"
+    }
+  },
+  {
+    "type": "PARROT",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "5df4b3401a4d06ad66ac8b5c4d189618ae617f9c143071c8ac39a563cf4e4208"
+    }
+  },
+  {
+    "type": "PENGUIN",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "37534e97f36e5a8335928e171ec99608bee7fb16e260afb301025b3b17eeefc4"
+    }
+  },
+  {
+    "type": "PIG",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "621668ef7cb79dd9c22ce3d1f3f4cb6e2559893b6df4a469514e667c16aa4"
+    }
+  },
+  {
+    "type": "PIGMAN",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "d15afad53d1726fae86b3fb11ba01e51112b1055e8e5af8b7df86ef956f1d4a1"
+    }
+  },
+  {
+    "type": "PRECURSOR_DRONE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "51aae288ab9d5354fda4e395a36421bd261a9b6213dbb786d7ab39465e479ce9"
+    }
+  },
+  {
+    "type": "RABBIT",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "63438555e899bd9a051a95dbea49eb2ecfa52a69dbba8998f3673819e277fdf5"
+    }
+  },
+  {
+    "type": "RAT",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "250de7097d939e447ca2d398441cba1d2a5e1a69052ac99c19ff20ad5a3f01ab"
+    }
+  },
+  {
+    "type": "REINDEER",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "a2df65c6fd19a58bee38252192ac7ce2cf1dc8632c3547a9228b6b697240d098"
+    }
+  },
+  {
+    "type": "RIFT_FERRET",
+    "tier": "EPIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "b6b11399448260185da1d17e54c984515faab6d8585f00972451ec2b43d46f94"
+    }
+  },
+  {
+    "type": "ROCK",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "7df8aab57136df2296c7c6f969ff25d58116fe2ec59b96a85ba4927e1f6779e6"
+    }
+  },
+  {
+    "type": "ROSE_DRAGON",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "9b7c3de075a2bb238ef51431206b10d586cb2a5b1cc41fe851cc5f0b02d357c7"
+    }
+  },
+  {
+    "type": "SCATHA",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "df03ad96092f3f789902436709cdf69de6b727c121b3c2daef9ffa1ccaed186c"
+    }
+  },
+  {
+    "type": "SEAL",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "3a7728bbf6f53f6c1e3b121778e2c2175f6c27032dbd9a5fb3a0d8747e104f67"
+    }
+  },
+  {
+    "type": "SHEEP",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "64e22a46047d272e89a1cfa13e9734b7e12827e235c2012c1a95962874da0"
+    }
+  },
+  {
+    "type": "SILVERFISH",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "811a1173af3bead305e6339f555662e990d5faadb87e07299fa68ca828a6d2fb"
+    }
+  },
+  {
+    "type": "SKELETON",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "fca445749251bdd898fb83f667844e38a1dff79a1529f79a42447a0599310ea4"
+    }
+  },
+  {
+    "type": "SKELETON_HORSE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "abc63ba27357898cf2e64da94802c74efc17ffd24064b5327fbc59694bc5e3dc"
+    }
+  },
+  {
+    "type": "SLOTH",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "5468537e1e99040b760c83e53096c86870cdcd9285d53300761d0e36ff9e192f"
+    }
+  },
+  {
+    "type": "SLUG",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "7a79d0fd677b54530961117ef84adc206e2cc5045c1344d61d776bf8ac2fe1ba"
+    }
+  },
+  {
+    "type": "SNAIL",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "50a9933a3b10489d38f6950c4e628bfcf9f7a27f8d84666f04f14d5374252972"
+    }
+  },
+  {
+    "type": "SNOWMAN",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "903485cb1cd882fdd7faaf1359ffc3bd4d5341c81c17e95527204e554dad8188"
+    }
+  },
+  {
+    "type": "SPIDER",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "cd541541daaff50896cd258bdbdd4cf80c3ba816735726078bfe393927e57f1"
+    }
+  },
+  {
+    "type": "SPINOSAURUS",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "d3c9d479471a2f13f22548315159591720992e70c920fef83a901b7186720e3c"
+    }
+  },
+  {
+    "type": "SPIRIT",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "8d9ccc670677d0cebaad4058d6aaf9acfab09abea5d86379a059902f2fe22655"
+    }
+  },
+  {
+    "type": "SQUID",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "01433be242366af126da434b8735df1eb5b3cb2cede39145974e9c483607bac"
+    }
+  },
+  {
+    "type": "SUBZERO_WISP",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "7a0eb37e58c942eca4d33ab44e26eb1910c783788510b0a53b6f4d18881e237e"
+    }
+  },
+  {
+    "type": "TARANTULA",
+    "tier": "MYTHIC",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "b81b5cf3a65bf9cab4bca55781721a86d567d9e106551647f35b715edf00a13f"
+    }
+  },
+  {
+    "type": "TIGER",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "fc42638744922b5fcf62cd9bf27eeab91b2e72d6c70e86cc5aa3883993e9d84"
+    }
+  },
+  {
+    "type": "TURTLE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "242f86b51c8992b3758e85fe35bb2a20399ad4685095466e7feb54c6902fad8e"
+    }
+  },
+  {
+    "type": "TYRANNOSAURUS",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "93f28ec96df59c67e9d2fc2e7e3d055fa31646e4111add9fe26a692801964126"
+    }
+  },
+  {
+    "type": "WITCH",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "baf818b04d6ae98a69ad8d9463d8d0379921d3eb79222e1c6272f65372d80775"
+    }
+  },
+  {
+    "type": "WITHER_SKELETON",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "d50e972d26c3dbc4e1663aaf583388ff321e958d195f8a465b71a596a736fe9c"
+    }
+  },
+  {
+    "type": "WOLF",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "81483105ab8c33f04c97c7493c9871c8a51cc49df6d9b5e23b26652094bf3030"
+    }
+  },
+  {
+    "type": "ZOMBIE",
+    "tier": "LEGENDARY",
+    "icon": {
+      "material": "SKULL_ITEM",
+      "model": "minecraft:player_head",
+      "texture": "56fc854bb84cf4b7697297973e02b79bc10698460b51a639c60e5e417734e11"
+    }
+  }
+]

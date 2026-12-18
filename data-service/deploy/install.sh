@@ -3,7 +3,7 @@ set -euo pipefail
 # Run from the extracted data-service directory. All changes are confined to this service.
 [[ $EUID -eq 0 ]] || { echo "Run with sudo: sudo bash deploy/install.sh"; exit 1; }
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-version=0.1.6
+version=0.1.7
 unit=safedrift-mod.service
 base=/opt/safedrift-mod
 release="$base/releases/$version"
@@ -13,7 +13,7 @@ command -v python3 >/dev/null
 command -v systemctl >/dev/null
 command -v ss >/dev/null
 python3 -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
-for f in service.py attributes.py fusion.py nbt_reader.py pet_foundation.py development.py; do
+for f in service.py attributes.py fusion.py nbt_reader.py pet_foundation.py development.py catalog_plan.py ownership.py upgrade.py recipes.py accessory_constants.py family_metadata.py pet_planner.py item_icons.py pet-icons.json; do
     [[ -f "$here/$f" ]] || { echo "Missing $f; extract the complete backend ZIP."; exit 1; }
 done
 if ss -H -ltn 'sport = :8791' | grep -q . && ! systemctl is-active --quiet "$unit"; then
@@ -41,7 +41,7 @@ chown root:root "$cfg"; chmod 0600 "$cfg"
 # Avoid modifying a live same-version directory: stage all Python files before replacing.
 stage="$(mktemp -d "$base/releases/.$version.XXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
-for f in service.py attributes.py fusion.py nbt_reader.py pet_foundation.py development.py; do
+for f in service.py attributes.py fusion.py nbt_reader.py pet_foundation.py development.py catalog_plan.py ownership.py upgrade.py recipes.py accessory_constants.py family_metadata.py pet_planner.py item_icons.py pet-icons.json; do
     install -m 0644 -o root -g root "$here/$f" "$stage/$f"
 done
 python3 - "$stage" <<'PY'

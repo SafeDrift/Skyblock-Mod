@@ -11,6 +11,13 @@ public final class TrackerDataTest {
         assert progress.completed()==2&&progress.total()==5;
         assert TrackerData.parse(withCompletion.replace("\"total\":5","\"total\":1"),"Friend123").sections().get("accessories").completion()==null;
         assert TrackerData.parse(fixture,"Friend123").sections().get("accessories").completion()==null;
+        var icon=new com.google.gson.JsonObject();var dataIcon=new com.google.gson.JsonObject();
+        dataIcon.addProperty("material","SKULL_ITEM");dataIcon.addProperty("model","minecraft:player_head");dataIcon.addProperty("texture","a".repeat(64));icon.add("icon",dataIcon);
+        assert TrackerData.icon(icon).texture().equals("a".repeat(64));
+        assert new String(java.util.Base64.getDecoder().decode(ObservedItems.skinProperty("a".repeat(64))),java.nio.charset.StandardCharsets.UTF_8).contains("https://textures.minecraft.net/texture/");
+        dataIcon.addProperty("texture","https://evil.invalid/a");dataIcon.addProperty("model","evil:thing");
+        assert TrackerData.icon(icon).texture().isEmpty()&&TrackerData.icon(icon).model().isEmpty();
+        assert ObservedItems.skinProperty("https://evil.invalid/")==null;
         assert TrackerData.coins(1500000.0).equals("1.5m");
         assert TrackerData.coins(null).equals("—");assert TrackerData.coins(0.0).equals("0");
         boolean rejected=false;try{TrackerData.parse(fixture,"OtherPlayer");}catch(IllegalArgumentException e){rejected=true;}assert rejected;

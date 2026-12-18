@@ -53,7 +53,7 @@ public final class SafeDriftClient implements ClientModInitializer{
             if(active&&(!wasHypixel||changed)){
                 development.check(account,config);keyAlerted=false;
             }
-            if(active&&(!wasHypixel||changed||ownerChanged)&&config.syncAllowed())tracker.tick(account,config,false);
+            if(active&&config.syncAllowed())tracker.tick(account,config,false);
             if(active&&OwnerDevelopmentClient.owner(account)&&development.needsKey()){
                 if(!keyAlerted){
                     keyAlerted=true;

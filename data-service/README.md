@@ -60,3 +60,6 @@ upstream status polling. Confirmed 401/403 invalidates the key and prompts the
 owner on the next failed owner profile request; rate limits and upstream outages
 do not invalidate it. Validation always addresses the hard-coded owner, not a
 caller-supplied profile or URL. Key material is never returned in any response.
+
+### v0.1.7
+The service returns icon metadata only (validated component model IDs/materials and public Minecraft texture hashes); no arbitrary remote image URLs. The pet seed is refreshed independently, and the official item catalog provides accessory model/skin metadata. The website's accessory calculator, recipes and family rules are brought into this service as data-only modules. Actual website and client snapshots are independent; identical data and gross modes are required to compare prices. The backend now identifies its version in health and profile responses. Upgrade via the existing installer; owner credentials and tunnel remain unchanged.

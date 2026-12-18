@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7 — Item textures, tracker parity and ledger polish
+- Native catalog and resource-pack icons; validated pet texture metadata and passive observed item fallback. New dedicated 128px launcher icon and 512px header mark.
+- Port website highest-family accessory planning and verified craft/recombination rules; correct Fish Affinity and Wisp families; restore exact shard product mappings and Packmaster overlay.
+- Compact list rows, rarity borders, action badges, cumulative cost column, pricing details, stale/partial states and periodic sync.
+- Backend and client update required; pairing and tunnel remain unchanged. Exact Kat upgrades and all resource-pack-only icons remain outside this patch.
+
 ## 0.1.6 — Visual polish + isolated backend deployment
 - Redrawn 512px SafeDrift shield mark, compact centered workspace, local player skin, level and progress cards, matching navigation icons, compact connection badge.
 - Optional short page transitions and three saved UI size choices; no changes to Minecraft global GUI scale.
