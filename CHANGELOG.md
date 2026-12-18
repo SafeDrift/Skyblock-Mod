@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 — Component-based UI
+- Introduce Kotlin and the upstream GuiLib 0.12.18 (Minecraft 26.3), bundled without modification.
+- Build an original dark/cyan SafeDrift workspace with Inter typography, rounded cards, flexible layout, animated hover states, native items and scrollable pages.
+- Preserve automatic profile detection, tracker data, market links, owner-only Development credentials and HUD controls.
+- Add paginated tracker rows, searchable filters and a CSS parser regression check. The former native screen remains an initialization-recovery fallback.
+- Fabric Language Kotlin is now required. Live data and in-game visual checks are still pending.
+
 ## 0.1.4 — Owner Development
 - Add a Development tab visible to the SafeDrift Minecraft account only.
 - Require independent owner bearer authentication for the development service; a claimed IGN is not authorization.

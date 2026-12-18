@@ -1,16 +1,16 @@
-# SafeDrift Mod v0.1.4 — Owner Development Workspace
+# SafeDrift Mod v0.1.5 — GuiLib Workspace
 
 ## What this is
 The first standalone SafeDrift Fabric client, not an embedded website. It uses the same dark-gray/cyan visual language as the existing Server Manager, while its own dedicated data service runs independently. The existing SkyBlock website and Server Manager were not changed. The service is designed around a versioned read-only JSON contract so a website can later share its data instead of duplicating expensive market scans. The new service is not yet deployed.
 
 ## Client review installation in Prism Launcher
-- Target: Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3.
+- Target: Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3 or later, Fabric Language Kotlin 1.14.2+kotlin.2.4.21 or later. GuiLib 0.12.18 is bundled (no separate installation).
 - Edit the Prism instance > Mods > Add File > choose the supplied review JAR.
-- Launch, join a multiplayer server, and type /safedriftqol in chat. This is a local Fabric client command; it does not send anything to the server. The previous Right Shift binding was removed. The workspace now opens as a centered frame over the game and scales its own controls when Minecraft is at GUI scale 1.
-- Overview, Accessories, Attributes, Pets and Settings are native screens. Search, missing/completed filtering, plan/name sort, row details, and optional local HUD are available. Owned native item stacks seen in inventory can be rendered with their actual resource-pack appearance; category icons are used when an exact stack is unavailable.
+- Launch, join a multiplayer server, and type /safedriftqol in chat. This is a local Fabric client command; it does not send anything to the server. The previous Right Shift binding was removed. The workspace now opens as a centered frame over the game and uses a separate responsive GUI scale and modern typography without changing global Minecraft settings.
+- Overview, Accessories, Attributes, Pets, Settings and owner Development use Kotlin GuiLib components with the original SafeDrift stylesheet. Search, missing/completed filtering, plan/name sort, row details, and optional local HUD are available. Owned native item stacks seen in inventory can be rendered with their actual resource-pack appearance; category icons are used when an exact stack is unavailable.
 - Before deployment, the review JAR opens normally but shows connection/unavailable status rather than invented profile data.
 - The service address is packaged by the publisher. Once a configured update is installed, joining Hypixel or opening the workspace automatically uses the signed-in Minecraft username and loads the selected SkyBlock profile. Settings displays the detected identity and status; there is no endpoint, username entry, or profile picker. Automatic sync is enabled by default; an optional privacy pause is available.
-- Local inventory observations are only an icon source and observed-item count, not complete ownership. Data comes from the Hypixel API. If Hypixel has not reported a selected profile or API settings hide data, treat it as unavailable. Profile switches can take a few minutes to propagate.
+- Local inventory observations are only an icon source, not complete ownership. Data comes from the Hypixel API. If Hypixel has not reported a selected profile or API settings hide data, treat it as unavailable. Profile switches can take a few minutes to propagate.
 - Clicking a priced row opens route details. Where a verified listing UUID or a Bazaar search is present, click Open item. It sends only the user-requested market navigation command, with strict argument validation. It never buys/bids/clicks inventory or executes arbitrary commands. Auction listings may sell or change before opening; Bazaar access depends on game rules.
 
 ## Owner-only development workspace
@@ -27,20 +27,20 @@ See data-service/README.md. The service uses a separately registered Hypixel API
 ## Share with friends
 The supplied review JAR lacks a service endpoint because a new service has not yet been deployed. Once deployed and verified, the owner can set the public HTTPS endpoint as the repository Actions variable SAFEDRIFT_TRACKER_ENDPOINT. GitHub will then package the service address into subsequent builds. Alternatively, the owner can configure a friend-ready JAR locally:
 
-    python configure_share.py SafeDrift-Mod-26.3-0.1.4.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.4-friends.jar
+    python configure_share.py SafeDrift-Mod-26.3-0.1.5.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.5-friends.jar
 
 Replace the placeholder with the actual approved HTTPS endpoint. Distribute only the resulting JAR and version requirements. Fresh and upgraded installs automatically sync on joining Hypixel unless deliberately paused using the new privacy preference. Legacy endpoint and enabled fields are ignored, while local HUD preferences are preserved. No API keys, endpoint entry, username or profile selection. Only the Minecraft username is transmitted to the bundled service while connected to Hypixel. Public data is not authentication; do not introduce private account/administrator features into the public API. Hypixel API rules prohibit sharing or embedding API keys, require app registration, and prohibit continuous profile stats polling. The client loads on join or UI open subject to cache and manual refresh, not periodic polling.
 
 ## Build details
 Gradle wrapper (pinned Gradle 9.8.2 distribution) and pinned Fabric build source included. Windows: gradlew.bat build; Linux: ./gradlew build. Java 25 required. The publisher may pass -PtrackerEndpoint=<public HTTPS URL> to Gradle or use configure_share.py after compilation. Do not bundle any Hypixel API key.
-The original 0.1.1 review JAR was also built directly against official Minecraft/Fabric libraries. GitHub Actions now compiles the project with the pinned Gradle distribution. The Java smoke tests and Python unit tests run before a review JAR is uploaded. Actual in-game rendering and live end-to-end API verification are still pending for 0.1.4.
+The original 0.1.1 review JAR was also built directly against official Minecraft/Fabric libraries. GitHub Actions now compiles the project with the pinned Gradle distribution. The Java smoke tests and Python unit tests run before a review JAR is uploaded. Actual in-game rendering and live end-to-end API verification are still pending for 0.1.5.
 
 ## v0.1 scope and honest limitations
 - Accessory plan uses observed exact accessory power lore, community family metadata, clean BIN data and conservative recombobulator estimates. New/ambiguous progression families, crafting routes, enrichments, max MP and exact family completeness need more work. The portfolio's previous tracker is mature and remains the reference, not a dependency.
 - Attributes reuse the previously developed verified progression thresholds and bounded fusion calculation modules as independent pure code. A failed metadata validation falls back to direct-buy matched shards, or explicit unavailable.
 - Pets use current community target-rarity metadata and exact plain BINs, with lower rarity owned displayed; Kat route planning, full special pet coverage and unowned custom heads are deferred until after live checks.
 - Native item icons are exact observed stacks only; not every missing accessory/pet can be rendered from local inventory. Other rows use native category placeholders rather than fabricated exact assets.
-- No full HUD drag editor, animation system, private management access or niche gameplay utilities yet. HUD position/toggle controls exist. Native screen needs user testing at different GUI scales and with other installed mods.
+- No full HUD drag editor, private management access or niche gameplay utilities yet. HUD position/toggle controls exist; hover transitions and animated switches are present. Actual in-game rendering and interoperability with other GuiLib mods need testing.
 - Dedicated service uses initial in-memory caches; full catalog/market production hardening, independent live metadata verification, load testing, monotonic catalog change guards and website integration are next. No service deployment, reverse proxy change or website migration was performed.
 
 ## GitHub development
@@ -50,3 +50,9 @@ This repository is the version-controlled source for the standalone SafeDrift Mo
 - Run backend unit tests with `python -m unittest discover -s tests -v`.
 - The Build and test GitHub Actions workflow produces a review JAR artifact for pushes and pull requests. A passing CI build is not a substitute for launching the mod in Prism and testing live SkyBlock data.
 - Keep credentials and local service configuration out of Git; share a release JAR only after in-game and service verification.
+
+## UI architecture
+The Java profile, inventory and secure owner-service code is unchanged in design. The workspace is implemented in `src/main/kotlin/net/safedrift/mod/WorkspaceUi.kt` with reusable GuiLib components and design tokens in `src/main/resources/assets/safedrift/ui/workspace.css`. The local 400 ms UI state refresh reads existing memory only; it does not poll Hypixel. Tables render 40 upgrade rows per page. The former native workspace is retained only as a recovery fallback if GuiLib screen initialization throws. The CSS parser runs during verification.
+
+## Third-party UI library
+See `THIRD_PARTY_NOTICES.md`. GuiLib is included unmodified as a separately replaceable nested Fabric mod; linked using the public API, not copied into the SafeDrift source. A compatible unmodified or modified build of GuiLib may replace the nested JAR (or be installed independently as described in the notice). No restriction on modifying or reverse-engineering the library for debugging those modifications is imposed by SafeDrift.

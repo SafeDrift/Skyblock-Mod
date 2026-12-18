@@ -66,7 +66,11 @@ public final class SafeDriftClient implements ClientModInitializer{
                 openRequested=false;
                 if(mc.player!=null&&mc.getConnection()!=null){
                     if(active&&config.syncAllowed())tracker.tick(account,config,false);
-                    mc.gui.setScreen(new WorkspaceScreen());
+                    try { WorkspaceUi.open(); }
+                    catch (RuntimeException | LinkageError e) {
+                        org.slf4j.LoggerFactory.getLogger("SafeDrift").error("Workspace UI could not initialize; using recovery layout",e);
+                        mc.gui.setScreen(new WorkspaceScreen());
+                    }
                 }
             }
         });
