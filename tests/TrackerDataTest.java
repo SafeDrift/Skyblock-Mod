@@ -18,6 +18,15 @@ public final class TrackerDataTest {
         dataIcon.addProperty("texture","https://evil.invalid/a");dataIcon.addProperty("model","evil:thing");
         assert TrackerData.icon(icon).texture().isEmpty()&&TrackerData.icon(icon).model().isEmpty();
         assert ObservedItems.skinProperty("https://evil.invalid/")==null;
+        var source=ObservedItems.attributeSource("Source: Bogged Shard (C14)");
+        assert source!=null&&source[0].equals("C14")&&source[1].equals("Bogged Shard");
+        assert ObservedItems.attributeSource("Source: Bogged Shard (X14)")==null;
+        assert ObservedItems.attributeMenu("(1/12) Attribute Menu");
+        assert !ObservedItems.attributeMenu("Other Menu");
+        icon.addProperty("attribute_code","C14");
+        assert TrackerData.attributeCode(icon).equals("C14");
+        icon.addProperty("attribute_code","X14");
+        assert TrackerData.attributeCode(icon).isEmpty();
         assert TrackerData.coins(1500000.0).equals("1.5m");
         assert TrackerData.coins(null).equals("—");assert TrackerData.coins(0.0).equals("0");
         boolean rejected=false;try{TrackerData.parse(fixture,"OtherPlayer");}catch(IllegalArgumentException e){rejected=true;}assert rejected;

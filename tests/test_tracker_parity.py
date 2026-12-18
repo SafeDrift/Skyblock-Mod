@@ -55,3 +55,16 @@ class TrackerParity(unittest.TestCase):
         self.assertEqual(item_icons.pet_definition(raw,'ROCK','LEGENDARY')['texture'],'b'*64)
         self.assertFalse(item_icons.pet_definition(raw,'DOLPHIN','LEGENDARY'))
 if __name__=='__main__':unittest.main()
+
+class ShardAppearanceTests(unittest.TestCase):
+    def test_exact_native_seed(self):
+        from service import SHARD_ICONS, shard_appearance
+        self.assertEqual(len(SHARD_ICONS),325)
+        bogged={'code':'C14','product_id':'SHARD_SEA_ARCHER','name':'Bogged Shard'}
+        state={'items':{}}
+        icon=shard_appearance(bogged,state)
+        self.assertEqual(icon['texture'],'a3b9003ba2d05562c75119b8a62185c67130e9282f7acbac4bc2824c21eb95d9')
+        self.assertEqual(shard_appearance(dict(bogged,code='C15'),state),{})
+        self.assertEqual(shard_appearance(dict(bogged,name='Other Shard'),state),{})
+        self.assertEqual(shard_appearance({'code':'C9','product_id':'SHARD_LAPIS_ZOMBIE','name':'Lapis Zombie Shard'},state)['model'],'minecraft:sea_lantern')
+        self.assertIn(('L51','SHARD_PACKMASTER','Packmaster Shard'), SHARD_ICONS)

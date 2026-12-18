@@ -8,7 +8,7 @@ final class TrackerData {
     record Icon(String material,String model,String texture) {
         static final Icon EMPTY=new Icon("","","");
     }
-    record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch,Icon icon){}
+    record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch,Icon icon,String attributeCode){}
     record Completion(int completed,int total,String basis) {}
     record Section(String note,List<Metric> metrics,List<Row> rows,Completion completion) {}
     record Snapshot(String player,String profile,String mode,long refreshedAt,Map<String,Section> sections,String serviceVersion){}
@@ -30,6 +30,10 @@ final class TrackerData {
         if(!model.matches("(?:minecraft|hypixel_skyblock):[a-z0-9_./-]{1,160}")||model.contains(".."))model="";
         if(!texture.matches("[a-f0-9]{32,64}"))texture="";
         return new Icon(mat,model,texture);
+    }
+    static String attributeCode(JsonObject row){
+        String code=str(row,"attribute_code","");
+        return code.matches("[CUREL][0-9]{1,4}")?code:"";
     }
     static Snapshot parse(String raw,String expected){
         JsonObject root=JsonParser.parseString(raw).getAsJsonObject();
@@ -54,7 +58,7 @@ final class TrackerData {
                     if(details.size()>=100)break;if(d.isJsonPrimitive()){String st=d.getAsString().replaceAll("[\\p{Cntrl}§]"," ");details.add(st.substring(0,Math.min(240,st.length())));}
                 }
                 rows.add(new Row(str(r,"id",""),str(r,"name","Unknown"),str(r,"rarity",""),str(r,"action","Unavailable"),
-                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search",""),icon(r)));
+                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search",""),icon(r),attributeCode(r)));
             }
             Completion completion=null;
             if(s.has("completion")&&s.get("completion").isJsonObject()){

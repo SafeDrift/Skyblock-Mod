@@ -63,3 +63,6 @@ caller-supplied profile or URL. Key material is never returned in any response.
 
 ### v0.1.7
 The service returns icon metadata only (validated component model IDs/materials and public Minecraft texture hashes); no arbitrary remote image URLs. The pet seed is refreshed independently, and the official item catalog provides accessory model/skin metadata. The website's accessory calculator, recipes and family rules are brought into this service as data-only modules. Actual website and client snapshots are independent; identical data and gross modes are required to compare prices. The backend now identifies its version in health and profile responses. Upgrade via the existing installer; owner credentials and tunnel remain unchanged.
+
+### v0.1.8
+The exact shard code/product/name tuple selects a verified native icon (325 entries). This is appearance-only metadata; planner and market calculations are unchanged. Health includes shard_texture_count. To regenerate the seed for new Minecraft/SkyBlock versions, download the NEU repository archive and run tools/build_shard_icons.py from the repository with archive and output arguments. Review rejected or changed mappings before deploying. No image files are served.

@@ -1,4 +1,4 @@
-# SafeDrift Mod v0.1.7 — Textures and tracker parity
+# SafeDrift Mod v0.1.8 — Compact ledger and native shard icons
 
 ## What this is
 The first standalone SafeDrift Fabric client, not an embedded website. It uses the same dark-gray/cyan visual language as the existing Server Manager, while its own dedicated data service runs independently. The existing SkyBlock website and Server Manager were not changed. The service is designed around a versioned read-only JSON contract so a website can later share its data instead of duplicating expensive market scans. The owner deployed the isolated v0.1.6 backend; install the v0.1.7 update to use the new API fields.
@@ -25,9 +25,9 @@ The Development tab is visible when the Minecraft session name is SafeDrift. The
 See data-service/README.md and data-service/deploy/INSTALL.md. The service uses a separately registered Hypixel API application, public item and market data, and bounded community metadata. It uses no existing tracker installation, private Server Manager API, or website endpoint. No credentials are included in any deliverable. The old website continues running as it did before.
 
 ## Share with friends
-The v0.1.7 review JAR includes the owner-approved endpoint https://mod-api.safedrift.net/api/mod/v1/profile. The service must be installed and the Cloudflare Tunnel route verified before it can provide live data. The owner can override the built-in endpoint with the repository Actions variable SAFEDRIFT_TRACKER_ENDPOINT. Alternatively, the owner can configure a friend-ready JAR locally:
+The v0.1.8 review JAR includes the owner-approved endpoint https://mod-api.safedrift.net/api/mod/v1/profile. The service must be installed and the Cloudflare Tunnel route verified before it can provide live data. The owner can override the built-in endpoint with the repository Actions variable SAFEDRIFT_TRACKER_ENDPOINT. Alternatively, the owner can configure a friend-ready JAR locally:
 
-    python configure_share.py SafeDrift-Mod-26.3-0.1.7.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.7-friends.jar
+    python configure_share.py SafeDrift-Mod-26.3-0.1.8.jar https://YOUR-PUBLIC-MOD-SERVICE/api/mod/v1/profile SafeDrift-Mod-0.1.8-friends.jar
 
 Replace the placeholder with the actual approved HTTPS endpoint. Distribute only the resulting JAR and version requirements. Fresh and upgraded installs automatically sync on joining Hypixel unless deliberately paused using the new privacy preference. Legacy endpoint and enabled fields are ignored, while local HUD preferences are preserved. No API keys, endpoint entry, username or profile selection. Only the Minecraft username is transmitted to the bundled service while connected to Hypixel. Public data is not authentication; do not introduce private account/administrator features into the public API. Hypixel API rules prohibit sharing or embedding API keys, require app registration, and prohibit continuous profile stats polling. The client loads on join or UI open subject to cache and manual refresh, not periodic polling.
 
@@ -52,7 +52,7 @@ This repository is the version-controlled source for the standalone SafeDrift Mo
 - Keep credentials and local service configuration out of Git; share a release JAR only after in-game and service verification.
 
 ## UI architecture
-The Java profile, inventory and secure owner-service code is unchanged in design. The workspace is implemented in `src/main/kotlin/net/safedrift/mod/WorkspaceUi.kt` with reusable GuiLib components and design tokens in `src/main/resources/assets/safedrift/ui/workspace.css`. The local 400 ms UI state refresh reads existing memory only; it does not poll Hypixel. Tables render 40 upgrade rows per page. The former native workspace is retained only as a recovery fallback if GuiLib screen initialization throws. The CSS parser runs during verification.
+The Java profile, inventory and secure owner-service code is unchanged in design. The workspace is implemented in `src/main/kotlin/net/safedrift/mod/WorkspaceUi.kt` with reusable GuiLib components and design tokens in `src/main/resources/assets/safedrift/ui/workspace.css`. The local 400 ms UI state refresh reads existing memory only; it does not poll Hypixel. Tracker tables use a compact continuous scroll surface with all matching rows. The former native workspace is retained only as a recovery fallback if GuiLib screen initialization throws. The CSS parser runs during verification.
 
 ## Third-party UI library
 See `THIRD_PARTY_NOTICES.md`. GuiLib is included unmodified as a separately replaceable nested Fabric mod; linked using the public API, not copied into the SafeDrift source. A compatible unmodified or modified build of GuiLib may replace the nested JAR (or be installed independently as described in the notice). No restriction on modifying or reverse-engineering the library for debugging those modifications is imposed by SafeDrift.
@@ -71,3 +71,6 @@ Both client and data service must be updated. Existing owner pairing and credent
 - Same-schema compatibility: old services are visibly flagged for upgrade.
 
 Test your actual profile against the website using the same snapshot and gross purchase settings; different market refresh times can change live prices.
+
+## v0.1.8 review update
+Update both the client and service. A denser ledger, aligned upgrade/price columns, compact summary strip and continuous scrolling replace the paginated card rows. Search, pricing, cumulative costs, rarity colors and item detail navigation remain intact. The backend now includes 325 data-verified native shard appearances (318 custom skin references and 7 native item models), extracted using exact short ID, Bazaar ID, display name, and NBT/lore identity from the NEU repository. The one NEU entry without a Bazaar ID is not guessed. Unknown or unmapped appearances still use the game resource pack or a neutral fallback. The mod passively learns exact matching Source/name/code appearances from manually opened Attribute Menu pages. No clicks, automatic menu navigation, or image files are shipped. Native item rendering is not verified until in-game review.

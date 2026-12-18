@@ -61,6 +61,7 @@ public final class SafeDriftClient implements ClientModInitializer{
                 }
             } else keyAlerted=false;
             if(active && (++localTicks%40==0 || !wasHypixel || changed))observed.observe(mc);
+            if(active && localTicks%5==0)observed.observeAttributeMenu(mc);
             wasHypixel=active;
             if(openRequested){
                 openRequested=false;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8 — Compact ledger and native attribute icons
+- Shrink tracker rows and summary strip; remove pagination for continuous scroll. Separate item, upgrade, cumulative and price columns.
+- 325 verified native shard appearances (318 skin hashes, 7 vanilla item models). Exact short-code/product/name match; passive in-game Attribute Menu appearance fallback.
+- Backend and client updates required; existing pairing, endpoint and planner calculations unchanged.
+
 ## 0.1.7 — Item textures, tracker parity and ledger polish
 - Native catalog and resource-pack icons; validated pet texture metadata and passive observed item fallback. New dedicated 128px launcher icon and 512px header mark.
 - Port website highest-family accessory planning and verified craft/recombination rules; correct Fish Affinity and Wisp families; restore exact shard product mappings and Packmaster overlay.

@@ -30,6 +30,30 @@ def seed_pet_icons():
                 out[(t,tier)]={'material':'SKULL_ITEM','model':'minecraft:player_head','texture':i['texture']}
         return out
     except (OSError,ValueError,TypeError,KeyError,AttributeError):return {}
+def seed_shard_icons():
+    """Only data-verified native item models/skin hashes; require all three identities."""
+    try:
+        records=json.loads(Path(__file__).with_name('shard-icons.json').read_text())
+        if not isinstance(records,list) or len(records)>500:return {}
+        out={}
+        for r in records:
+            code,pid,name,icon=r['code'],r['product_id'],r['name'],r['icon']
+            if not attributes.CODE.fullmatch(code) or not re.fullmatch(r'SHARD_[A-Z0-9_]+',pid) or not isinstance(name,str) or not name.endswith(' Shard'):continue
+            model=icon.get('model','');mat=icon.get('material','');skin=icon.get('texture','')
+            if not item_icons.MODEL.fullmatch(model) or not item_icons.MATERIAL.fullmatch(mat):continue
+            if skin and not re.fullmatch(r'[a-f0-9]{32,64}',skin):continue
+            if (not skin) and model!='minecraft:'+mat.lower():continue
+            key=(code,pid,name)
+            if key in out:return {}
+            out[key]=dict(icon)
+        return out
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):return {}
+SHARD_ICONS=seed_shard_icons()
+def shard_appearance(r,s):
+    # Official appearance overrides the snapshot only if it actually contains usable art.
+    official=item_icons.item(s['items'].get(r['product_id'],{}))
+    if official.get('texture') or official.get('model') not in (None,'minecraft:player_head'):return official
+    return SHARD_ICONS.get((r['code'],r['product_id'],r['name']),official)
 STATE={'items':{},'parents':{},'pets':{},'xp':{},'shards':None,'offers':{},'pet_offers':{},'pet_icons':seed_pet_icons(),'pet_auction_icons':{},'materials':{},'skull_offers':{},'bazaar':{},'market_stamp':0,'bazaar_stamp':0,'catalog_stamp':0,'shards_stamp':0,'parents_stamp':0,'pets_stamp':0}
 WAKE=threading.Event()
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -58,8 +82,8 @@ def section(note,metrics=(),rows=(),progress=None):
     result=dict(note=note[:240],metrics=list(metrics),rows=list(rows)[:1500])
     if progress is not None:result['completion']=progress
     return result
-def row(i,name,rarity,action,progress='',cost=None,eff=None,cum=None,done=False,details=(),auction=None,bazaar=None,icon=None):
-    return dict(id=i,name=name,rarity=rarity or '',action=action,progress=progress,cost=number(cost),efficiency=number(eff),cumulative=number(cum),complete=bool(done),details=[str(x)[:240] for x in details][:100],auction_id=auction,bazaar_search=bazaar,icon=icon or {})
+def row(i,name,rarity,action,progress='',cost=None,eff=None,cum=None,done=False,details=(),auction=None,bazaar=None,icon=None,attribute_code=None):
+    return dict(id=i,name=name,rarity=rarity or '',action=action,progress=progress,cost=number(cost),efficiency=number(eff),cumulative=number(cum),complete=bool(done),details=[str(x)[:240] for x in details][:100],auction_id=auction,bazaar_search=bazaar,icon=icon or {},attribute_code=attribute_code)
 def selected(response,uid):
     p=[x for x in response.get('profiles') or [] if x.get('selected') is True and uid in x.get('members',{})]
     if len(p)!=1:raise ValueError('selected profile unconfirmed')
@@ -174,7 +198,7 @@ def attr_plan(member,s):
                 if route and route.steps:
                     for c,q in route.purchases:details.append(f"Buy {q} × {meta['shards'][c]['name']}")
                     for step in route.steps:details.append(f"{step.times} fusion(s): "+' + '.join(f"{q} × {meta['shards'][c]['name']}" for c,q in step.inputs)+f" → {step.output} × {meta['shards'][step.target]['name']}")
-                result.append(row(r['product_id'],r['name'],r['rarity'],act,f"{r['level']}/10 · {qty} needed",cost if qty else None,cum=r.get('cumulative') if not report['unknown_stack_ids'] else None,done=not qty,details=details,bazaar=r['name'] if act=='Purchase' else None,icon=item_icons.item(s['items'].get(r['product_id'],{}))))
+                result.append(row(r['product_id'],r['name'],r['rarity'],act,f"{r['level']}/10 · {qty} needed",cost if qty else None,cum=r.get('cumulative') if not report['unknown_stack_ids'] else None,done=not qty,details=details,bazaar=r['name'] if act=='Purchase' else None,icon=shard_appearance(r,s),attribute_code=r['code']))
             return section('Verified shard IDs · gross fusion or direct buy · shared Bazaar depth; Hunting Box not deducted.'+(' Unknown IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stats['maxed']} / {stats['catalog']}"),metric('Combined levels',f"{stats['total_levels']:,} / {stats['catalog']*10:,}"),metric('Priced upgrades',sum(r['cost'] is not None and not r['complete'] for r in result))],result,completion(stats['maxed'],stats['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
         except Exception:pass
     for r in report['rows']:
@@ -185,7 +209,7 @@ def attr_plan(member,s):
             try:
                 depth=fusion.Book(baz[r['product_id']]['buy_summary']);price=depth.cost(qty)
             except Exception:pass
-        result.append(row(r['product_id'],r['name'],r['rarity'],'Maxed' if lvl==10 else 'Purchase' if price is not None else 'Unpriced',f"{lvl}/10 · {qty} needed",price,done=lvl==10,bazaar=r['name'] if price is not None else None,icon=item_icons.item(s['items'].get(r['product_id'],{}))))
+        result.append(row(r['product_id'],r['name'],r['rarity'],'Maxed' if lvl==10 else 'Purchase' if price is not None else 'Unpriced',f"{lvl}/10 · {qty} needed",price,done=lvl==10,bazaar=r['name'] if price is not None else None,icon=shard_appearance(r,s),attribute_code=r['code']))
     result.sort(key=lambda r:(r['complete'],r['cost'] is None,r['cost'] or 0))
     return section('Direct-buy fallback · exact Bazaar order depth.'+(' Unknown shard IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stat['maxed']} / {stat['catalog']}"),metric('Mapped targets',stat['catalog']),metric('Priced upgrades',sum(r['cost'] is not None and not r['complete'] for r in result))],result,completion(stat['maxed'],stat['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
 def pet_plan(member,mode,s):
@@ -234,7 +258,7 @@ def profile_result(name,p,m,s):
     if p.get('game_mode','normal')!='normal':
         for section_name in ('accessories','attributes','pets'):
             sections[section_name]['note']=(sections[section_name]['note']+' Coin routes may not apply to this profile.')[:240]
-    return dict(schema=1,service_version='0.1.7',player=name,profile=p['cute_name'],mode=p.get('game_mode','normal'),refreshed_at=int(time.time()),sections=sections)
+    return dict(schema=1,service_version='0.1.8',player=name,profile=p['cute_name'],mode=p.get('game_mode','normal'),refreshed_at=int(time.time()),sections=sections)
 def update_items():
     items=get(API+'/resources/skyblock/items')['items']
     cat={x['id']:x for x in items if isinstance(x,dict) and isinstance(x.get('id'),str)}
@@ -331,7 +355,7 @@ def health():
     with LOCK:s=dict(STATE)
     now=time.time()
     def fresh(key,max_age):return 0<=now-s[key]<=max_age
-    return {'schema':1,'status':'ready','service_version':'0.1.7','pet_textures_ready':bool(s['pet_icons']),'catalog_ready':fresh('catalog_stamp',7200),
+    return {'schema':1,'status':'ready','service_version':'0.1.8','pet_textures_ready':bool(s['pet_icons']),'shard_textures_ready':bool(SHARD_ICONS),'shard_texture_count':len(SHARD_ICONS),'catalog_ready':fresh('catalog_stamp',7200),
         'families_ready':fresh('parents_stamp',7200),'pets_ready':fresh('pets_stamp',7200),'shards_ready':fresh('shards_stamp',7200),
         'market_ready':fresh('market_stamp',1200),'bazaar_ready':fresh('bazaar_stamp',600),
         'public_profiles_enabled':bool(KEY)}

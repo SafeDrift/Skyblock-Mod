@@ -366,3 +366,43 @@ input:focus { border-color: var(--accent); }
 .coin { color: #f4d797; font-size: 10px; }
 .tracker-warning { color: #e5cda2; background-color: #2d2823; border: 1px solid #514734; padding: 4px 6px; border-radius: 4px; font-size: 8px; flex-shrink: 0; }
 .pager { padding-top: 3px; border-top: 1px solid #2d3a47; }
+
+/* v0.1.8 — a continuously scrolling, compact tracker ledger. */
+.ledger-main { padding: 8px 11px; gap: 4px; }
+.ledger-main .page-heading { padding-bottom: 3px; }
+.ledger-main .page-title { font-size: 15px; }
+.ledger-main .secondary { padding: 3px 6px; }
+.ledger-main .compact-metrics { gap: 4px; }
+.ledger-main .compact-metrics .metric {
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    gap: 4px; padding: 4px 6px; min-width: 90px; font-size: 8px;
+    border-radius: 3px; background-color: #1b2632;
+}
+.ledger-main .compact-metrics .metric-value { padding-top: 0; font-size: 10px; white-space: nowrap; }
+.ledger-main .toolbar { padding: 0; gap: 4px; }
+.ledger-main .search { min-height: 17px; padding: 3px 5px; }
+.ledger-main .table-head { padding: 3px 7px 3px 6px; gap: 5px; font-size: 7.5px; }
+.ledger-main .pricing-info { width: 10px; text-align: center; flex-shrink: 0; }
+.ledger-main .row-list { gap: 1px; padding-right: 2px; }
+.ledger-main .upgrade-row {
+    display: flex; align-items: center; height: 23px; min-height: 23px; padding: 1px 5px;
+    gap: 5px; border: 1px solid transparent; border-bottom-color: #283643;
+    border-radius: 2px; background-color: #1a232e;
+}
+.ledger-main .upgrade-row:hover { background-color: #263a48; border-color: #477b91; }
+.ledger-main .item-frame { width: 19px; height: 19px; border-radius: 3px; }
+.ledger-main .row-icon { width: 16px; height: 16px; }
+.ledger-main .row-main { flex: 1 1 0; min-width: 0; overflow: hidden; }
+.ledger-main .row-name { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledger-main .row-status { width: 93px; flex-shrink: 0; text-align: left; min-width: 0; overflow: hidden; }
+.ledger-action { color: #afc4d4; font-size: 7.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledger-action.owned { color: #8addb3; }
+.ledger-action.unpriced { color: #e4ca99; }
+.ledger-progress { color: #91a6b7; font-size: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledger-main .row-total { width: 53px; }
+.ledger-main .row-cost { width: 57px; }
+.ledger-main .row-cost .small { font-size: 7px; }
+.ledger-main .coin { font-size: 9px; }
+.ledger-main .row-chevron { width: 6px; font-size: 12px; }
+.ledger-main .table-count { display: flex; flex-direction: row; align-items: center; gap: 4px; }
+.ledger-spacer { flex-shrink: 0; width: 100%; pointer-events: none; }

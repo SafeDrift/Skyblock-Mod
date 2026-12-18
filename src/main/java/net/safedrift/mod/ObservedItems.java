@@ -18,11 +18,14 @@ import java.util.*;
 /** Local observation plus verified catalog appearances, rendered with Minecraft's own item renderer. */
 final class ObservedItems {
     private final Map<String,ItemStack> byId=new LinkedHashMap<>();
+    private record AttributeKey(String code,String name){}
+    private final Map<AttributeKey,ItemStack> menuAttributes=new LinkedHashMap<>();
+    private static final java.util.regex.Pattern ATTRIBUTE_SOURCE=java.util.regex.Pattern.compile("^Source:\\s+(.{1,100} Shard)\\s+\\(([CUREL][0-9]{1,4})\\)$");
     private record IconKey(TrackerData.Icon icon, String section,boolean modelInstalled){}
     private final Map<IconKey,ItemStack> catalog=new LinkedHashMap<>();
     private Map<String,Identifier> packModels=null;
     int count(){return byId.size();}
-    void clear(){byId.clear();catalog.clear();packModels=null;}
+    void clear(){byId.clear();menuAttributes.clear();catalog.clear();packModels=null;}
     void observe(Minecraft mc){
         if(mc.player==null)return;
         var inv=mc.player.getInventory();
@@ -30,6 +33,30 @@ final class ObservedItems {
         // Passively learn item models from menus the player opens themselves; no menu clicks or commands.
         if(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen)
             for(var slot:screen.getMenu().slots)remember(slot.getItem());
+    }
+    // Native menu stacks can omit the usual Bazaar product ID. Use the explicit Source
+    // name and short ID instead; only inspect the player's currently open Attribute Menu.
+    static boolean attributeMenu(String title){return title.matches("(?:\\([0-9]+/[0-9]+\\) )?Attribute Menu");}
+    static String[] attributeSource(String lore){
+        var match=ATTRIBUTE_SOURCE.matcher(lore.strip());
+        return match.matches()?new String[]{match.group(2),match.group(1)}:null;
+    }
+    void observeAttributeMenu(Minecraft mc){
+        if(!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen)
+            || !attributeMenu(screen.getTitle().getString()))return;
+        for(var slot:screen.getMenu().slots){
+            var stack=slot.getItem();if(stack.isEmpty())continue;
+            var lore=stack.get(DataComponents.LORE);if(lore==null)continue;
+            for(var line:lore.lines()){
+                String[] source=attributeSource(line.getString());if(source==null)continue;
+                var key=new AttributeKey(source[0],source[1]);
+                if(!menuAttributes.containsKey(key)&&menuAttributes.size()<500){
+                    var art=stack.copy();art.setCount(1);
+                    menuAttributes.put(key,art);
+                }
+                break;
+            }
+        }
     }
     private void remember(ItemStack stack){
         if(stack.isEmpty())return;
@@ -52,6 +79,10 @@ final class ObservedItems {
         Map.entry("DIAMOND_BARDING","diamond_horse_armor"),Map.entry("GOLD_INGOT","gold_ingot"),Map.entry("INK_SACK","ink_sac"),
         Map.entry("REDSTONE_COMPARATOR","comparator"),Map.entry("EXP_BOTTLE","experience_bottle"),Map.entry("WATCH","clock"),Map.entry("STAINED_GLASS_PANE","white_stained_glass_pane"));
     ItemStack icon(TrackerData.Row row,String section){
+        if(section.equals("attributes")&&!row.attributeCode().isBlank()){
+            ItemStack nativeArt=menuAttributes.get(new AttributeKey(row.attributeCode(),row.name()));
+            if(nativeArt!=null)return nativeArt;
+        }
         TrackerData.Icon icon=row.icon();
         if(icon==null)return icon(row.id(),section);
         // Prefer catalog art for the target variant. Observed inventory art is only a fallback
