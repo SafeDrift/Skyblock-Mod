@@ -68,3 +68,27 @@ class ShardAppearanceTests(unittest.TestCase):
         self.assertEqual(shard_appearance(dict(bogged,name='Other Shard'),state),{})
         self.assertEqual(shard_appearance({'code':'C9','product_id':'SHARD_LAPIS_ZOMBIE','name':'Lapis Zombie Shard'},state)['model'],'minecraft:sea_lantern')
         self.assertIn(('L51','SHARD_PACKMASTER','Packmaster Shard'), SHARD_ICONS)
+
+class ShoppingTests(unittest.TestCase):
+    def test_pet_recommendation_keeps_exact_variant(self):
+        state=dict(s.STATE,pets={'MITHRIL_GOLEM':['LEGENDARY','MYTHIC']},pet_offers={('MITHRIL_GOLEM','MYTHIC'):(250,'b'*32)},market_stamp=time.time())
+        row=next(x for x in s.pet_plan({'pets_data':{'pets':[{'type':'MITHRIL_GOLEM','tier':'LEGENDARY','exp':0}]}},'normal',state)['rows'] if x['id']=='PET:MITHRIL_GOLEM')
+        line=row['shopping'][0]
+        self.assertEqual((line['name'],line['rarity'],line['quantity'],line['market'],line['auction_id']),('Mithril Golem','MYTHIC',1,'auction','b'*32))
+    def test_shard_plan_exact_quantity(self):
+        state=dict(s.STATE,shards=({'shards':{},'recipes':{}},{},{}),bazaar={'SHARD_PACKMASTER':{'buy_summary':[{'pricePerUnit':100,'amount':100}]}},bazaar_stamp=time.time())
+        row=next(x for x in s.attr_plan({'attributes':{'stacks':{'fragment_extract':1}}},state)['rows'] if x['id']=='SHARD_PACKMASTER')
+        self.assertEqual(row['shopping'][0]['quantity'],23)
+        self.assertEqual(row['shopping'][0]['market'],'bazaar')
+        self.assertEqual(row['shopping'][0]['cost'],2300)
+    def test_fusion_shopping_uses_real_inputs_not_finished_shard(self):
+        shards={c:dict(name=n,rarity='common',internal_id='SHARD_'+n.upper(),fuse_amount=1) for c,n in [('C1','Grove'),('C2','Mist'),('C3','Flash')]}
+        props={c:dict(v,category='Combat',family=[]) for c,v in shards.items()}
+        desc={c:dict(id='test_'+c,title='Test '+c) for c in shards}
+        baz={v['internal_id']:{'buy_summary':[{'pricePerUnit':100 if c=='C3' else 2,'amount':1000}]} for c,v in shards.items()}
+        state=dict(s.STATE,shards=({'shards':shards,'recipes':{'C3':{'1':[['C1','C2']]}}},props,desc),bazaar=baz,bazaar_stamp=time.time())
+        out=s.attr_plan({'attributes':{'stacks':{'test_C1':96,'test_C2':96,'test_C3':72}}},state)
+        target=next(x for x in out['rows'] if x['id']=='SHARD_FLASH')
+        self.assertEqual(target['action'],'Fuse')
+        self.assertEqual({(p['id'],p['quantity']) for p in target['shopping']},{('SHARD_GROVE',24),('SHARD_MIST',24)})
+        self.assertEqual(sum(p['cost'] for p in target['shopping']),target['cost'])

@@ -21,6 +21,7 @@ private enum class Page(val label: String, val description: String) {
     ACCESSORIES("Accessories", "Magical Power and upgrades"),
     ATTRIBUTES("Attributes", "Shard and fusion upgrades"),
     PETS("Pets", "Missing pet tiers"),
+    CHECKLIST("Checklist", "Your purchase plan"),
     SETTINGS("Settings", "Sync and HUD preferences"),
     DEVELOPMENT("Development", "Owner service")
 }
@@ -62,7 +63,8 @@ private val Workspace = component("SafeDriftWorkspace") {
     var view by useState(currentView())
     var page by useState(Page.OVERVIEW)
     var notice by useState("")
-    useInterval(400L) { view = currentView() }
+    var shopRevision by useState(PurchaseOverlay.list().revision())
+    useInterval(400L) { view = currentView(); shopRevision = PurchaseOverlay.list().revision() }
     useScreenScale(view.scale)
     useEffect(notice) { if (notice.isNotBlank()) setTimeout(4500L) { notice = "" } }
     val visiblePage = if (page == Page.DEVELOPMENT && !view.owner) Page.OVERVIEW else page
@@ -92,14 +94,19 @@ private val Workspace = component("SafeDriftWorkspace") {
         div(className = "workspace-main") {
             div(className = "sidebar") {
                 div(className = "nav-group") { +"PROGRESSION" }
-                for (p in Page.entries.filter { it != Page.DEVELOPMENT && it != Page.SETTINGS }) {
+                for (p in Page.entries.filter { it != Page.DEVELOPMENT && it != Page.SETTINGS && it != Page.CHECKLIST }) {
                     nav(p, visiblePage, false) { navigate(p) }
+                }
+                div(className = "nav-group") { +"SHOPPING" }
+                button(className=if(visiblePage==Page.CHECKLIST)"nav active" else "nav",onClick={navigate(Page.CHECKLIST)}) {
+                    span { +"☷" };span { +"Checklist" }
+                    if(shopRevision>=0&&PurchaseOverlay.list().remaining()>0)span(className="shopping-badge"){+PurchaseOverlay.list().remaining().toString()}
                 }
                 div(className = "sidebar-spacer") {}
                 div(className = "nav-group") { +"PREFERENCES" }
                 if (view.owner) nav(Page.DEVELOPMENT, visiblePage, view.needsKey) { navigate(Page.DEVELOPMENT) }
                 nav(Page.SETTINGS, visiblePage, false) { navigate(Page.SETTINGS) }
-                div(className = "version") { +"v0.1.8" }
+                div(className = "version") { +"v0.1.9" }
             }
             div(className = if (visiblePage in listOf(Page.ACCESSORIES, Page.ATTRIBUTES, Page.PETS)) "main ledger-main" else "main", key = visiblePage.name) {
                 div(className = "page-heading") {
@@ -107,7 +114,7 @@ private val Workspace = component("SafeDriftWorkspace") {
                         div(className = "page-title") { +visiblePage.label }
                         if (visiblePage in listOf(Page.SETTINGS, Page.DEVELOPMENT)) div(className = "muted small") { +visiblePage.description }
                     }
-                    if (visiblePage !in listOf(Page.DEVELOPMENT, Page.SETTINGS)) {
+                    if (visiblePage !in listOf(Page.DEVELOPMENT, Page.SETTINGS, Page.CHECKLIST)) {
                         button(className = "secondary", disabled = !view.service || view.loading || !SafeDriftClient.config.automaticSync,
                             onClick = {
                                 notice = if (!active()) "Join Hypixel to refresh your profile."
@@ -117,10 +124,11 @@ private val Workspace = component("SafeDriftWorkspace") {
                             }) { +(if (view.loading) "Refreshing…" else "Refresh") }
                     }
                 }
-                if (view.data?.serviceVersion()?.let { it.isBlank() || it in listOf("0.1.6", "0.1.7") } == true && visiblePage !in listOf(Page.SETTINGS, Page.DEVELOPMENT)) {
-                    div(className = "tracker-warning") { +"Backend update needed. Upgrade the SafeDrift Mod service for item textures and corrected plans." }
+                if (view.data?.serviceVersion()?.let { it.isBlank() || it in listOf("0.1.6", "0.1.7", "0.1.8") } == true && visiblePage !in listOf(Page.SETTINGS, Page.DEVELOPMENT)) {
+                    div(className = "tracker-warning") { +"Backend update needed. Upgrade the SafeDrift Mod service for verified purchase quantities and shopping routes." }
                 }
                 when (visiblePage) {
+                    Page.CHECKLIST -> Checklist(view, key = "${view.account}:${view.data?.profile()}")
                     Page.OVERVIEW -> Overview(OverviewProps(view, ::navigate))
                     Page.ACCESSORIES, Page.ATTRIBUTES, Page.PETS ->
                         Tracker(TrackerProps(visiblePage, view), key = "${visiblePage.name}:${view.account}:${view.data?.profile()}")
@@ -228,6 +236,25 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
     var scrollRow by useState(0)
     var selected by useState<String?>(null)
     var marketNotice by useState("")
+    var selecting by useState(false)
+    var picked by useState(setOf<String>())
+    val list=PurchaseOverlay.list()
+    fun rowKey(r:TrackerData.Row)=r.id()+":"+r.name()+":"+r.action()
+    fun prepare(r:TrackerData.Row):Boolean {
+        val snapshot=props.view.data?:return false
+        list.bind(snapshot)
+        if(r.shopping().size==1){
+            val entry=list.single(props.page.section(),r,snapshot.refreshedAt())?:return false
+            list.focus(entry)
+            return PurchaseOverlay.navigate(entry,true,true)
+        }
+        if(r.shopping().isNotEmpty()){
+            list.add(props.page.section(),r,snapshot.refreshedAt())
+            list.showQueue()
+            return PurchaseOverlay.navigate(list.entries().firstOrNull{!it.done()&&it.group()==props.page.section()+":"+r.id()+":"+r.action()},false,true)
+        }
+        return false
+    }
     val section = props.view.data?.sections()?.get(props.page.section())
     val rows = section?.rows().orEmpty()
     val chosen = rows.firstOrNull { it.id() + ":" + it.name() == selected }
@@ -255,15 +282,22 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
                     if (chosen.efficiency() != null) metric("Coins / MP", TrackerData.coins(chosen.efficiency()))
                     if (chosen.cumulative() != null) metric("Up to here", TrackerData.coins(chosen.cumulative()))
                 }
-                if (!chosen.complete() && MarketAction.command(chosen.auctionId(), chosen.bazaarSearch()) != null) {
-                    button(className = "primary", onClick = {
-                        val mc = Minecraft.getInstance()
-                        val cmd = MarketAction.command(chosen.auctionId(), chosen.bazaarSearch())
-                        if (cmd != null && active() && mc.connection != null && account() == props.view.account) {
-                            GuiLib.close()
-                            mc.connection?.sendCommand(cmd)
-                        } else marketNotice = "Join Hypixel to open this item."
-                    }) { +"Open item in market" }
+                if(!chosen.complete()&&chosen.shopping().isNotEmpty()){
+                    div(className="section-title"){+"Purchase plan"}
+                    for(p in chosen.shopping()) div(className="shopping-plan-line"){
+                        item(SafeDriftClient.observed.icon(p.asRow(),props.page.section()),className="row-icon",decorations=false)
+                        div(className="row-main"){div(style=rarity(p.rarity())){+p.name()};div(className="muted small"){+(p.market().replaceFirstChar{it.uppercase()}+" · ×"+p.quantity())}}
+                        span(className="coin"){+TrackerData.coins(p.cost())}
+                    }
+                    div(className="shopping-actions"){
+                        button(className="secondary",onClick={
+                            val snap=props.view.data
+                            if(snap!=null){list.bind(snap);val n=list.add(props.page.section(),chosen,snap.refreshedAt());if(n>0)list.showQueue();marketNotice=if(n>0)"Added $n purchase line(s)." else "Already on checklist or list full."}
+                        }){+"+ Add to checklist"}
+                        button(className="primary",onClick={if(!prepare(chosen))marketNotice="Market navigation unavailable. Join Hypixel and refresh."}){+if(chosen.shopping().size==1)"Open market ›" else "Buy ingredients ›"}
+                    }
+                }else if(!chosen.complete()){
+                    div(className="muted small"){+"No verified purchase route available. Review the acquisition details."}
                 }
                 if (marketNotice.isNotBlank()) div(className = "notice") { +marketNotice }
                 if (chosen.details().isNotEmpty()) {
@@ -285,6 +319,7 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
         div(className = "toolbar") {
             input(className = "search", value = query, placeholder = "Search upgrades…", maxLength = 80,
                 onChange = { query = it.value; scrollRow = 0 })
+            button(className=if(selecting)"secondary chosen" else "secondary",onClick={selecting=!selecting;picked=emptySet()}){+if(selecting)"✓ Selecting" else "Select"}
             button(className = if (all) "secondary chosen" else "secondary", onClick = { all = !all; scrollRow = 0 }) {
                 +(if (all) "All items" else "Missing only")
             }
@@ -312,9 +347,12 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
             if (start > 0) div(className = "ledger-spacer", key = "top-spacer", style = "height: ${start * 24 - 1}px;") {}
             for (i in start until end) {
                 val row = filtered[i]
-                button(className = "upgrade-row", title = row.name(), key = "${row.id()}:${row.name()}:$i", onClick = {
-                    selected = row.id() + ":" + row.name(); marketNotice = ""
+                button(className = "upgrade-row"+(if(selecting&&rowKey(row) in picked)" selected-shopping" else ""), title = row.name(), key = "${row.id()}:${row.name()}:$i", onClick = {
+                    if(selecting){
+                        if(!row.complete()&&row.shopping().isNotEmpty())picked=if(rowKey(row) in picked)picked-rowKey(row) else picked+rowKey(row)
+                    }else{selected = row.id() + ":" + row.name(); marketNotice = ""}
                 }) {
+                    if(selecting)span(className=if(rowKey(row) in picked)"shopping-check checked" else "shopping-check"){+if(rowKey(row) in picked)"✓" else if(row.shopping().isNotEmpty()&&!row.complete())"□" else "–"}
                     div(className = "item-frame", style = "border-color: #%06x;".format(Theme.rarity(row.rarity()) and 0xffffff)) {
                         item(SafeDriftClient.observed.icon(row, props.page.section()), className = "row-icon", decorations = false)
                     }
@@ -338,7 +376,24 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
             }
             if (end < filtered.size) div(className = "ledger-spacer", key = "bottom-spacer", style = "height: ${(filtered.size - end) * 24 - 1}px;") {}
         }
-
+        val selectedRows=rows.filter{rowKey(it) in picked&&!it.complete()&&it.shopping().isNotEmpty()}
+        if(selecting&&selectedRows.isNotEmpty())div(className="shopping-selection"){
+            span(className="shopping-count"){+selectedRows.size.toString()}
+            div(className="row-main"){
+                div(className="card-title"){+"${selectedRows.size} upgrades selected"}
+                div(className="muted small"){+("Estimate: "+TrackerData.coins(selectedRows.mapNotNull{it.cost()}.sum()))}
+            }
+            button(className="secondary",onClick={picked=emptySet()}){+"Clear"}
+            button(className="secondary",onClick={
+                props.view.data?.let{snap->list.bind(snap);val n=selectedRows.sumOf{list.add(props.page.section(),it,snap.refreshedAt())};if(n>0)list.showQueue();marketNotice=if(n>0)"Added $n purchase line(s)." else "Already on checklist or list full."}
+                picked=emptySet()
+            }){+"+ Checklist"}
+            button(className="primary",onClick={
+                props.view.data?.let{snap->list.bind(snap);selectedRows.forEach{list.add(props.page.section(),it,snap.refreshedAt())};list.showQueue()
+                    if(!PurchaseOverlay.navigate(list.entries().firstOrNull{e->!e.done()&&selectedRows.any{r->e.group()==props.page.section()+":"+r.id()+":"+r.action()}},false,true))marketNotice="No market item available."}
+            }){+"Buy selected ›"}
+        }
+        if(marketNotice.isNotBlank())div(className="notice floating-notice"){+marketNotice}
     }
 }
 private fun rarity(value: String) = "color: #%06x;".format(Theme.rarity(value) and 0xffffff)
@@ -459,4 +514,38 @@ private val Development = component<View>("Development") { view ->
             } else div(className = "muted") { +"Key management is enabled when the authenticated service is deployed." }
         }
     }
+}
+
+private val Checklist=component<View>("Checklist"){view->
+    val list=PurchaseOverlay.list()
+    var revision by useState(list.revision())
+    var message by useState("")
+    useInterval(300L){revision=list.revision()}
+    val entries=if(revision>=0)list.entries() else emptyList()
+    val pending=entries.filter{!it.done()}
+    div(className="shopping-selection"){
+        span(className="shopping-count"){+pending.size.toString()}
+        div(className="row-main"){
+            div(className="card-title"){+"${entries.size-pending.size} / ${entries.size} completed"}
+            div(className="muted small"){+((if(pending.any{it.purchase().cost()==null})"Known subtotal: " else "Remaining estimate: ")+TrackerData.coins(pending.mapNotNull{it.purchase().cost()}.sum()))}
+        }
+        button(className="secondary",onClick={list.clearDone();revision=list.revision()}){+"Clear done"}
+        button(className="secondary",onClick={list.showQueue();GuiLib.close()}){+"Show overlay"}
+        button(className="primary",disabled=pending.isEmpty(),onClick={list.showQueue();if(!PurchaseOverlay.navigate(pending.firstOrNull(),false,true))message="Market navigation unavailable."}){+"Open next ›"}
+    }
+    scroll(className="page-scroll"){
+        if(entries.isEmpty())div(className="empty"){+"No items yet. Select upgrades and add them to the checklist."}
+        for(e in entries){
+            val p=e.purchase()
+            div(className="shopping-plan-line"+if(e.done())" shopping-done" else "",key=e.key()){
+                item(SafeDriftClient.observed.icon(p.asRow(),e.section()),className="shopping-list-icon",decorations=false)
+                div(className="row-main"){div(className="card-title",style=rarity(p.rarity())){+p.name()};div(className="muted small"){+"${p.market()} · ×${p.quantity()} · ${e.target()}"}}
+                span(className="coin"){+TrackerData.coins(p.cost())}
+                button(className="secondary",disabled=e.done(),onClick={list.showQueue();if(!PurchaseOverlay.navigate(e,false,true))message="Market navigation unavailable."}){+"Open"}
+                button(className="secondary",onClick={list.toggle(e.key());revision=list.revision()}){+if(e.done())"✓" else "○"}
+                button(className="secondary",onClick={list.remove(e.key());revision=list.revision()}){+"×"}
+            }
+        }
+    }
+    if(message.isNotBlank())div(className="notice"){+message}
 }

@@ -143,8 +143,9 @@ class Planner:
             # Reprice every target against remaining shared order-book depth, ensuring
             # the cumulative estimate never purchases the same quoted units twice.
             route,cost=self.best(r['code'],r['quantity'],used)
-            r.update(route=route,cost=cost,cumulative=None)
+            r.update(route=route,cost=cost,cumulative=None,purchase_quotes={})
             if cost is not None:
+                r['purchase_quotes']={c:self.books[c].cost(n,used.get(c,0)) for c,n in route.purchases}
                 used.update(dict(route.purchases));total+=cost;r['cumulative']=total
         return result,total,p['summary'],used
 

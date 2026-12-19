@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.9 — Shopping workspace & purchase guide
+- Multi-select upgrades, add verified purchase lines to a profile-scoped session checklist, and see quantity, rarity, icon, market and estimated cost.
+- Native shopping guide with large item appearance and interactive side panel in compatible chest menus; manual check-off, remove, open next and clear completed. Read-only HUD outside menus.
+- Eased entrance/exit, selected-row states, animated checkmarks and progress feedback, with a reduced-motion setting.
+- Market navigation uses one user-initiated /viewauction, /ahs or /bz command only. Never clicks server menu slots or confirms purchases. Stale listings fall back to search.
+- Structured purchase plans for direct purchases, recombination and verified material/fusion routes. Backend and client upgrade together; existing keys, account pairing, tunnel and website unchanged.
+- Native compilation, layout and logic tests passed; actual in-game visual and market interaction testing is still required.
+
 ## 0.1.8 — Compact ledger and native attribute icons
 - Shrink tracker rows and summary strip; remove pagination for continuous scroll. Separate item, upgrade, cumulative and price columns.
 - 325 verified native shard appearances (318 skin hashes, 7 vanilla item models). Exact short-code/product/name match; passive in-game Attribute Menu appearance fallback.

@@ -137,9 +137,9 @@ def calculate(rows,items,market_snapshot,mode="gross",parents=None):
         # Use the best owned family member as the baseline, not sum of duplicates.
         selected=max(present,key=lambda x:(x['ap'] or 0,chain.index(x['id']))) if present else None
         group=dict(group=tuple(chain),owned=present,current=current,target=top,options=[],path=[],progress=[])
-        def option(i,target_ap,cost,action,t,source,credit=0):
+        def option(i,target_ap,cost,action,t,source,credit=0,shopping=None):
             if target_ap is None or target_ap<=current or not valid_price(cost):return
-            group['options'].append(dict(id=i,gain=target_ap-current,cost=cost,net=max(0,cost-credit),credit=credit,ratio=cost/(target_ap-current),action=action,tier=t,evidence=source))
+            group['options'].append(dict(id=i,gain=target_ap-current,cost=cost,net=max(0,cost-credit),credit=credit,ratio=cost/(target_ap-current),action=action,tier=t,evidence=source,shopping=shopping))
         # Exact comparable owned variant BIN is only an indicative resale value.
         credit=0
         if selected and tradeable(meta[selected['id']]):
@@ -189,7 +189,7 @@ def calculate(rows,items,market_snapshot,mode="gross",parents=None):
                         if full is None:priced=False
                         elif priced:
                             cum=full
-                            option(top,p,cum,'Charge to '+t.title(),NEXT.get(t,t) if r else t,'Estimated bottles (from tier start; cumulative supply)')
+                            option(top,p,cum,'Charge to '+t.title(),NEXT.get(t,t) if r else t,'Estimated bottles (from tier start; cumulative supply)',shopping={'materials':{'THUNDER_IN_A_BOTTLE':bottles}})
                 group['progress'].append(dict(tier=NEXT.get(t,t) if r else t,gain=p-previous,cost=cost,note=note));previous=p
         # Craft / forge costs for the Power family, assuming no ingredients already held.
         if top=='POWER_RELIC' and selected and not selected['recomb'] and current<16 and selected['id'] in ('POWER_RING','POWER_ARTIFACT','POWER_RELIC'):
@@ -197,30 +197,30 @@ def calculate(rows,items,market_snapshot,mode="gross",parents=None):
             if selected['id']=='POWER_RING':parts['GEMSTONE_MIXTURE']=32
             if selected['id']!='POWER_RELIC':parts.update(PERFECT_PLATE=1,GLACITE_AMALGAMATION=32)
             cost=material_cost(m,parts) if parts else 0
-            if parts and valid_price(cost):option(top,12,cost,'Craft / forge','EPIC','Material estimate; prerequisites apply')
+            if parts and valid_price(cost):option(top,12,cost,'Craft / forge','EPIC','Material estimate; prerequisites apply',shopping={'materials':dict(parts)})
             gemcost=material_cost(m,{f'PERFECT_{g}_GEM':1 for g in GEMS})
-            if gemcost and cost is not None:option(top,16,cost+gemcost,'Forge + fill gems','LEGENDARY','Full gemstone estimate; no credit for existing gems')
+            if gemcost and cost is not None:option(top,16,cost+gemcost,'Forge + fill gems','LEGENDARY','Full gemstone estimate; no credit for existing gems',shopping={'materials':dict(parts,**{f'PERFECT_{g}_GEM':1 for g in GEMS})})
             group['progress'].append(dict(tier='LEGENDARY',gain=4,cost=gemcost,note='Fill all 12 slots with perfect gemstones; 4 AP above epic base'))
         if top=='REAPER_ORB' and top not in own:
             cost=material_cost(m,{'SCYTHE_BLADE':8})
             if cost:
-                option(top,16,cost,'Craft','LEGENDARY','8 Scythe Blades; Zombie Slayer VIII required')
-                if valid_price(recomb):option(top,22,cost+recomb,'Craft + recomb','MYTHIC','8 Scythe Blades + Bazaar recomb estimate; Zombie Slayer VIII required')
+                option(top,16,cost,'Craft','LEGENDARY','8 Scythe Blades; Zombie Slayer VIII required',shopping={'materials':{'SCYTHE_BLADE':8}})
+                if valid_price(recomb):option(top,22,cost+recomb,'Craft + recomb','MYTHIC','8 Scythe Blades + Bazaar recomb estimate; Zombie Slayer VIII required',shopping={'materials':{'SCYTHE_BLADE':8,'RECOMBOBULATOR_3000':1}})
         # Verified recipes: compare owned-input upgrades and purchased precursor routes.
-        for i,cost,consumes,source in recipes.routes(chain,meta,selected,byid,m,ap_for,tier,tradeable):
+        for i,cost,consumes,source,parts,precursor in recipes.routes(chain,meta,selected,byid,m,ap_for,tier,tradeable):
             t=tier(meta[i]); base=ap_for(i,t); nt=NEXT.get(t)
             resale=0 if consumes else credit
             action='Craft upgrade' if consumes else 'Craft from materials' if source.startswith('Craft from materials;') else 'Buy precursor + craft'
-            option(i,base,cost,action,t,source,resale)
+            option(i,base,cost,action,t,source,resale,shopping={'materials':parts,'auction':{precursor:1} if precursor else {}})
             if allowed(meta[i]) and valid_price(recomb):
-                option(i,ap_for(i,nt),cost+recomb,action+' + recomb',nt,source+'; add recombobulator',resale)
+                option(i,ap_for(i,nt),cost+recomb,action+' + recomb',nt,source+'; add recombobulator',resale,shopping={'materials':dict(parts,RECOMBOBULATOR_3000=1),'auction':{precursor:1} if precursor else {}})
         # Mix direct purchases with lower-tier crafting when verified depth permits.
         for i in chain:
             if i not in skull_routes or i in own or chain.index(i)<=owned_rank:continue
             cost,parts=skull_routes[i]; t=tier(meta[i]); base=ap_for(i,t)
             source='Distinct normal BIN ingredients: '+', '.join(f'{n} × Tier {k}' for k,n in sorted(parts.items()))+'; no existing ingredient credit'
-            option(i,base,cost,'Craft',t,source)
-            if allowed(meta[i]) and valid_price(recomb):option(i,ap_for(i,NEXT.get(t)),cost+recomb,'Craft + recomb',NEXT.get(t),source+' + Bazaar recomb estimate')
+            option(i,base,cost,'Craft',t,source,shopping={'auction':{f'MASTER_SKULL_TIER_{k}':n for k,n in parts.items()}})
+            if allowed(meta[i]) and valid_price(recomb):option(i,ap_for(i,NEXT.get(t)),cost+recomb,'Craft + recomb',NEXT.get(t),source+' + Bazaar recomb estimate',shopping={'auction':{f'MASTER_SKULL_TIER_{k}':n for k,n in parts.items()},'materials':{'RECOMBOBULATOR_3000':1}})
         if top=='KUUDRA_FOLLOWER_RELIC' and top not in own:
             # Known NPC route: the artifact needs 100m + materials; relic has additional requirements.
             npc_materials=recipes.depth_cost(m,{'ENCHANTED_RED_SAND':1024,'ENCHANTED_MYCELIUM':1024})

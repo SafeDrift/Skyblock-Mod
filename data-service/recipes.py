@@ -58,11 +58,11 @@ def routes(chain,meta,selected,byid,m,ap_for,tier,tradeable):
                 desc=', '.join(f'{n} × {i}' for i,n in sorted(parts.items()))
                 req='; unlocks: '+', '.join(sorted(set(unlocks))) if unlocks else ''
                 if selected and selected['id']==prev and not selected['recomb']:
-                    yield target,cost,True,f'Consume owned {prev}; {desc}{req}'
+                    yield target,cost,True,f'Consume owned {prev}; {desc}{req}',dict(parts),None
                 elif tradeable(meta[prev]):
                     base=ap_for(prev,tier(meta[prev])); price=min((p for r,a,p in byid.get(prev,[]) if not r and a==base),default=None)
                     if price is not None:
-                        yield target,cost+price,False,f'Buy normal {prev}; {desc}{req}'
+                        yield target,cost+price,False,f'Buy normal {prev}; {desc}{req}',dict(parts),prev
             node=prev
         # A complete base recipe avoids assuming a precursor is on auction.
         if node in BASE_RECIPES and chain.index(node)<=end:
@@ -73,4 +73,4 @@ def routes(chain,meta,selected,byid,m,ap_for,tier,tradeable):
             if cost is not None:
                 desc=', '.join(f'{n} × {i}' for i,n in sorted(parts.items()))
                 req='; unlocks: '+', '.join(sorted(set(unlocks))) if unlocks else ''
-                yield target,cost,False,f'Craft from materials; {desc}{req}' 
+                yield target,cost,False,f'Craft from materials; {desc}{req}',dict(parts),None 

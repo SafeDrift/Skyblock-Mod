@@ -14,5 +14,11 @@ public final class GuiLibThemeTest {
             if (sheet.getRules().size() < 40) throw new AssertionError("Incomplete stylesheet");
             System.out.println("GuiLib parsed SafeDrift stylesheet: " + sheet.getRules().size() + " rules; no warnings.");
         }
+        try (var stream = GuiLibThemeTest.class.getResourceAsStream("/assets/safedrift/ui/purchase.css")) {
+            if (stream == null) throw new AssertionError("Purchase stylesheet missing");
+            var sheet=CssParser.INSTANCE.parseStylesheet(new String(stream.readAllBytes(),StandardCharsets.UTF_8),"safedrift:ui/purchase.css",Origin.AUTHOR);
+            if(!sheet.getProblems().isEmpty())throw new AssertionError("Purchase CSS warnings: "+sheet.getProblems());
+            System.out.println("Purchase overlay stylesheet: "+sheet.getRules().size()+" rules; no warnings.");
+        }
     }
 }

@@ -8,7 +8,10 @@ final class TrackerData {
     record Icon(String material,String model,String texture) {
         static final Icon EMPTY=new Icon("","","");
     }
-    record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch,Icon icon,String attributeCode){}
+    record Purchase(String id,String name,String market,int quantity,String rarity,Double cost,String auctionId,Icon icon,String attributeCode) {
+        Row asRow(){return new Row(id,name,rarity,"Purchase","×"+quantity,cost,null,null,false,List.of(),auctionId,market.equals("bazaar")?name:"",icon,attributeCode,List.of());}
+    }
+    record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch,Icon icon,String attributeCode,List<Purchase> shopping){}
     record Completion(int completed,int total,String basis) {}
     record Section(String note,List<Metric> metrics,List<Row> rows,Completion completion) {}
     record Snapshot(String player,String profile,String mode,long refreshedAt,Map<String,Section> sections,String serviceVersion){}
@@ -35,6 +38,21 @@ final class TrackerData {
         String code=str(row,"attribute_code","");
         return code.matches("[CUREL][0-9]{1,4}")?code:"";
     }
+    static List<Purchase> shopping(JsonObject row){
+        if(!row.has("shopping")||!row.get("shopping").isJsonArray())return List.of();
+        var arr=row.getAsJsonArray("shopping");if(arr.size()>100)return List.of();
+        var out=new ArrayList<Purchase>();
+        for(JsonElement el:arr){
+            if(!el.isJsonObject())return List.of();
+            JsonObject p=el.getAsJsonObject();String id=str(p,"id",""),name=str(p,"name",""),market=str(p,"market",""),auction=str(p,"auction_id","");
+            Double q=number(p,"quantity");
+            if(!id.matches("[A-Z0-9_:-]{1,100}")||q==null||q<1||q>100000||q!=Math.floor(q)||!MarketAction.validName(name)||!Set.of("auction","bazaar").contains(market))return List.of();
+            if(!auction.isBlank()&&!MarketAction.validAuction(auction))return List.of();
+            if(market.equals("bazaar")&&!auction.isBlank())return List.of();
+            out.add(new Purchase(id,name,market,q.intValue(),str(p,"rarity",""),number(p,"cost"),auction,icon(p),attributeCode(p)));
+        }
+        return List.copyOf(out);
+    }
     static Snapshot parse(String raw,String expected){
         JsonObject root=JsonParser.parseString(raw).getAsJsonObject();
         if(!"1".equals(str(root,"schema","")))throw new IllegalArgumentException("Incompatible tracker API");
@@ -58,7 +76,7 @@ final class TrackerData {
                     if(details.size()>=100)break;if(d.isJsonPrimitive()){String st=d.getAsString().replaceAll("[\\p{Cntrl}§]"," ");details.add(st.substring(0,Math.min(240,st.length())));}
                 }
                 rows.add(new Row(str(r,"id",""),str(r,"name","Unknown"),str(r,"rarity",""),str(r,"action","Unavailable"),
-                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search",""),icon(r),attributeCode(r)));
+                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search",""),icon(r),attributeCode(r),shopping(r)));
             }
             Completion completion=null;
             if(s.has("completion")&&s.get("completion").isJsonObject()){

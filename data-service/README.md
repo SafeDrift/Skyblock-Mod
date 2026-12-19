@@ -66,3 +66,6 @@ The service returns icon metadata only (validated component model IDs/materials 
 
 ### v0.1.8
 The exact shard code/product/name tuple selects a verified native icon (325 entries). This is appearance-only metadata; planner and market calculations are unchanged. Health includes shard_texture_count. To regenerate the seed for new Minecraft/SkyBlock versions, download the NEU repository archive and run tools/build_shard_icons.py from the repository with archive and output arguments. Review rejected or changed mappings before deploying. No image files are served.
+
+### v0.1.9
+Rows optionally carry a validated `shopping` array containing product ID, market, name, quantity, rarity, exact auction ID when available, gross estimated cost and appearance. Unverified routes have no purchase plan. Fusion plans use exact ingredient quantities and shared executable depth quotes. This is read-only data; no buying or inventory operations exist on the backend. Compatible with previous clients (optional fields). Install with the same isolated deployment script.

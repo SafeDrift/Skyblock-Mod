@@ -1,4 +1,4 @@
-# SafeDrift Mod v0.1.8 — Ubuntu deployment
+# SafeDrift Mod v0.1.9 — Ubuntu deployment
 
 This standalone backend is separate from the existing Server Manager and SkyBlock website. It listens only on 127.0.0.1:8791. No firewall rule, existing reverse proxy, or tunnel configuration is changed by installation.
 

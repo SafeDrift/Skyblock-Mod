@@ -3,7 +3,7 @@
   "id": "safedrift",
   "version": "${version}",
   "name": "SafeDrift",
-  "description": "SafeDrift SkyBlock workspace and read-only progression trackers.",
+  "description": "SafeDrift SkyBlock workspace and read-only progression trackers with a manual shopping assistant.",
   "environment": "client",
   "authors": ["SafeDrift"],
   "icon": "assets/safedrift/icon.png",

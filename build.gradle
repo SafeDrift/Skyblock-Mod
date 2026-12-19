@@ -95,3 +95,11 @@ tasks.register('verifyGuiLibTheme', JavaExec) {
     enableAssertions = true
 }
 tasks.named('check') { dependsOn 'verifyGuiLibTheme' }
+
+tasks.register('verifyShoppingList', JavaExec) {
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'net.safedrift.mod.ShoppingListTest'
+    enableAssertions = true
+}
+tasks.named('check') { dependsOn 'verifyShoppingList' }

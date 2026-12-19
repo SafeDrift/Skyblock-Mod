@@ -82,8 +82,11 @@ def section(note,metrics=(),rows=(),progress=None):
     result=dict(note=note[:240],metrics=list(metrics),rows=list(rows)[:1500])
     if progress is not None:result['completion']=progress
     return result
-def row(i,name,rarity,action,progress='',cost=None,eff=None,cum=None,done=False,details=(),auction=None,bazaar=None,icon=None,attribute_code=None):
-    return dict(id=i,name=name,rarity=rarity or '',action=action,progress=progress,cost=number(cost),efficiency=number(eff),cumulative=number(cum),complete=bool(done),details=[str(x)[:240] for x in details][:100],auction_id=auction,bazaar_search=bazaar,icon=icon or {},attribute_code=attribute_code)
+def purchase(i,name,market,quantity,rarity='',cost=None,auction=None,icon=None,code=None):
+    if market not in ('auction','bazaar') or not isinstance(name,str) or not name.strip() or type(quantity) is not int or not 1<=quantity<=100000:return None
+    return dict(id=i,name=name,market=market,quantity=quantity,rarity=rarity or '',cost=number(cost),auction_id=auction,icon=icon or {},attribute_code=code)
+def row(i,name,rarity,action,progress='',cost=None,eff=None,cum=None,done=False,details=(),auction=None,bazaar=None,icon=None,attribute_code=None,shopping=()):
+    return dict(id=i,name=name,rarity=rarity or '',action=action,progress=progress,cost=number(cost),efficiency=number(eff),cumulative=number(cum),complete=bool(done),details=[str(x)[:240] for x in details][:100],auction_id=auction,bazaar_search=bazaar,icon=icon or {},attribute_code=attribute_code,shopping=list(shopping) if len(shopping)<=100 else [])
 def selected(response,uid):
     p=[x for x in response.get('profiles') or [] if x.get('selected') is True and uid in x.get('members',{})]
     if len(p)!=1:raise ValueError('selected profile unconfirmed')
@@ -138,11 +141,33 @@ def accessory_plan(own,s):
             matching=[v for (iid,rec,ap),v in market.items() if iid==i and ap==g['current']+gain and v[0]==cost and (action=='Buy progressed' or rec==(action=='Buy recomb'))]
             if matching:auction=matching[0][1]
         if action=='Recombobulate':search='Recombobulator 3000'
+        shopping=[]
+        def add_item(id_,market_,qty=1,rarity_='',cost_=None,auction_=None):
+            meta_=s['items'].get(id_,{})
+            name_=meta_.get('name') or ('Recombobulator 3000' if id_=='RECOMBOBULATOR_3000' else None)
+            p_=purchase(id_,name_,market_,qty,rarity_,cost_,auction_,item_icons.item(meta_))
+            if p_:shopping.append(p_)
+            return p_ is not None
+        if auction: add_item(i,'auction',rarity_=target,cost_=cost,auction_=auction)
+        elif action=='Recombobulate':add_item('RECOMBOBULATOR_3000','bazaar',cost_=cost)
+        elif action=='Buy + recomb':
+            base=catalog_plan.ap_for(i,catalog_plan.tier(cat[i]))
+            match=next((v for (iid,rec,ap),v in market.items() if iid==i and not rec and ap==base and abs(v[0]+recomb-cost)<.001),None) if recomb is not None else None
+            if match:
+                if not (add_item(i,'auction',rarity_=catalog_plan.tier(cat[i]),cost_=match[0],auction_=match[1]) and add_item('RECOMBOBULATOR_3000','bazaar',cost_=recomb)):shopping=[]
+        elif best.get('shopping'):
+            verified=True
+            for item_id,qty in best['shopping'].get('materials',{}).items():
+                market_type='bazaar' if item_id in baz else 'auction' if item_id in snapshot['materials'] else None
+                if market_type is None or not add_item(item_id,market_type,qty):verified=False
+            for item_id,qty in best['shopping'].get('auction',{}).items():
+                if not add_item(item_id,'auction',qty,catalog_plan.tier(cat[item_id]) if item_id in cat else ''):verified=False
+            if not verified:shopping=[]
         if action=='Buy normal':action='Base Owned' if g['owned'] else 'Not Owned'
         elif action=='Buy recomb':action='Recombined BIN'
         total+=cost
         details=[best['evidence'],f"{g['current']} → {g['current']+gain} MP",'Family: '+', '.join(cat[k]['name'] for k in g['group'])]
-        candidates.append(row(i,cat[i]['name'],target,action,f'+{gain} MP',cost,best['ratio'],total if plan['complete'] else None,details=details,auction=auction,bazaar=search,icon=item_icons.item(cat[i])))
+        candidates.append(row(i,cat[i]['name'],target,action,f'+{gain} MP',cost,best['ratio'],total if plan['complete'] else None,details=details,auction=auction,bazaar=search,icon=item_icons.item(cat[i]),shopping=shopping))
     for g in plan['bottom']:
         i=g['target'];v=cat[i]
         details=[g['status'],v.get('obtainment') or v.get('rift_obtainment') or 'Acquisition unverified.']
@@ -195,10 +220,22 @@ def attr_plan(member,s):
                 route=r['route'];cost=r['cost'];qty=r['quantity']
                 act='Maxed' if not qty else 'Unpriced' if cost is None else 'Fuse' if route and route.steps else 'Purchase'
                 details=[f"{r['syphoned']} / {r['target']} syphoned · {qty} needed"]
+                shopping=[]
+                if qty and cost is not None and route:
+                    if route.steps:
+                        for c,q in route.purchases:
+                            rr=next((x for x in full if x['code']==c),None)
+                            if rr:
+                                pp=purchase(rr['product_id'],rr['name'],'bazaar',q,rr['rarity'],r.get('purchase_quotes',{}).get(c),icon=shard_appearance(rr,s),code=c)
+                                if pp:shopping.append(pp)
+                        if len(shopping)!=len(route.purchases):shopping=[]
+                    else:
+                        pp=purchase(r['product_id'],r['name'],'bazaar',qty,r['rarity'],cost,icon=shard_appearance(r,s),code=r['code'])
+                        if pp:shopping.append(pp)
                 if route and route.steps:
                     for c,q in route.purchases:details.append(f"Buy {q} × {meta['shards'][c]['name']}")
                     for step in route.steps:details.append(f"{step.times} fusion(s): "+' + '.join(f"{q} × {meta['shards'][c]['name']}" for c,q in step.inputs)+f" → {step.output} × {meta['shards'][step.target]['name']}")
-                result.append(row(r['product_id'],r['name'],r['rarity'],act,f"{r['level']}/10 · {qty} needed",cost if qty else None,cum=r.get('cumulative') if not report['unknown_stack_ids'] else None,done=not qty,details=details,bazaar=r['name'] if act=='Purchase' else None,icon=shard_appearance(r,s),attribute_code=r['code']))
+                result.append(row(r['product_id'],r['name'],r['rarity'],act,f"{r['level']}/10 · {qty} needed",cost if qty else None,cum=r.get('cumulative') if not report['unknown_stack_ids'] else None,done=not qty,details=details,bazaar=r['name'] if act=='Purchase' else None,icon=shard_appearance(r,s),attribute_code=r['code'],shopping=shopping))
             return section('Verified shard IDs · gross fusion or direct buy · shared Bazaar depth; Hunting Box not deducted.'+(' Unknown IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stats['maxed']} / {stats['catalog']}"),metric('Combined levels',f"{stats['total_levels']:,} / {stats['catalog']*10:,}"),metric('Priced upgrades',sum(r['cost'] is not None and not r['complete'] for r in result))],result,completion(stats['maxed'],stats['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
         except Exception:pass
     for r in report['rows']:
@@ -209,7 +246,8 @@ def attr_plan(member,s):
             try:
                 depth=fusion.Book(baz[r['product_id']]['buy_summary']);price=depth.cost(qty)
             except Exception:pass
-        result.append(row(r['product_id'],r['name'],r['rarity'],'Maxed' if lvl==10 else 'Purchase' if price is not None else 'Unpriced',f"{lvl}/10 · {qty} needed",price,done=lvl==10,bazaar=r['name'] if price is not None else None,icon=shard_appearance(r,s),attribute_code=r['code']))
+        pp=purchase(r['product_id'],r['name'],'bazaar',qty,r['rarity'],price,icon=shard_appearance(r,s),code=r['code']) if price is not None else None
+        result.append(row(r['product_id'],r['name'],r['rarity'],'Maxed'  if lvl==10 else 'Purchase' if price is not None else 'Unpriced',f"{lvl}/10 · {qty} needed",price,done=lvl==10,bazaar=r['name'] if price is not None else None,icon=shard_appearance(r,s),attribute_code=r['code'],shopping=[pp] if pp else []))
     result.sort(key=lambda r:(r['complete'],r['cost'] is None,r['cost'] or 0))
     return section('Direct-buy fallback · exact Bazaar order depth.'+(' Unknown shard IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stat['maxed']} / {stat['catalog']}"),metric('Mapped targets',stat['catalog']),metric('Priced upgrades',sum(r['cost'] is not None and not r['complete'] for r in result))],result,completion(stat['maxed'],stat['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
 def pet_plan(member,mode,s):
@@ -240,7 +278,8 @@ def pet_plan(member,mode,s):
         icon=s.get('pet_icons',{}).get(icon_key) or s.get('pet_auction_icons',{}).get(icon_key) or {}
         if reached and p and p.get('skin'):
             icon=item_icons.item(s['items'].get(p['skin']) or s['items'].get('PET_SKIN_'+p['skin'],{})) or icon
-        result.append(row('PET:'+f,f.replace('_',' ').title(),target or (p or {}).get('tier'),'Owned' if reached else 'Purchase' if offer else 'Target unverified' if not target else 'Unpriced',progress,offer[0] if offer and not reached else None,done=reached,auction=offer[1] if offer and not reached else None,details=['Highest permanent rarity per pet family. Exact-rarity plain BIN; skins and Tier Boost listings excluded.'],icon=icon))
+        pp=purchase('PET:'+t,t.replace('_',' ').title(),'auction',1,target,offer[0],offer[1],icon) if target and offer and not reached else None
+        result.append(row('PET:'+f,f.replace('_',' ').title(),target or (p or {}).get('tier'),'Owned' if reached else 'Purchase' if offer else 'Target unverified' if not target else 'Unpriced',progress,offer[0] if offer and not reached else None,done=reached,auction=offer[1] if offer and not reached else None,details=['Highest permanent rarity per pet family. Exact-rarity plain BIN; skins and Tier Boost listings excluded.'],icon=icon,shopping=[pp] if pp else []))
     result.sort(key=lambda r:(r['complete'],r['cost'] is None,r['cost'] or 0,r['name']))
     verified=set(targets)-pending
     note='Highest pet tier per family · lowest exact-rarity BIN · purchase-only.'
@@ -258,7 +297,7 @@ def profile_result(name,p,m,s):
     if p.get('game_mode','normal')!='normal':
         for section_name in ('accessories','attributes','pets'):
             sections[section_name]['note']=(sections[section_name]['note']+' Coin routes may not apply to this profile.')[:240]
-    return dict(schema=1,service_version='0.1.8',player=name,profile=p['cute_name'],mode=p.get('game_mode','normal'),refreshed_at=int(time.time()),sections=sections)
+    return dict(schema=1,service_version='0.1.9',player=name,profile=p['cute_name'],mode=p.get('game_mode','normal'),refreshed_at=int(time.time()),sections=sections)
 def update_items():
     items=get(API+'/resources/skyblock/items')['items']
     cat={x['id']:x for x in items if isinstance(x,dict) and isinstance(x.get('id'),str)}
@@ -355,7 +394,7 @@ def health():
     with LOCK:s=dict(STATE)
     now=time.time()
     def fresh(key,max_age):return 0<=now-s[key]<=max_age
-    return {'schema':1,'status':'ready','service_version':'0.1.8','pet_textures_ready':bool(s['pet_icons']),'shard_textures_ready':bool(SHARD_ICONS),'shard_texture_count':len(SHARD_ICONS),'catalog_ready':fresh('catalog_stamp',7200),
+    return {'schema':1,'status':'ready','service_version':'0.1.9','pet_textures_ready':bool(s['pet_icons']),'shard_textures_ready':bool(SHARD_ICONS),'shard_texture_count':len(SHARD_ICONS),'catalog_ready':fresh('catalog_stamp',7200),
         'families_ready':fresh('parents_stamp',7200),'pets_ready':fresh('pets_stamp',7200),'shards_ready':fresh('shards_stamp',7200),
         'market_ready':fresh('market_stamp',1200),'bazaar_ready':fresh('bazaar_stamp',600),
         'public_profiles_enabled':bool(KEY)}

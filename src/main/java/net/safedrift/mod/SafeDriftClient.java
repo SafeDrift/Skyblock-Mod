@@ -32,6 +32,7 @@ public final class SafeDriftClient implements ClientModInitializer{
     }
     @Override public void onInitializeClient(){
         config=Config.load();
+        PurchaseOverlay.install();
         // Fabric intercepts this client command locally; no command packet goes to Hypixel.
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(LiteralArgumentBuilder.<FabricClientCommandSource>literal("safedriftqol")
@@ -54,6 +55,7 @@ public final class SafeDriftClient implements ClientModInitializer{
                 development.check(account,config);keyAlerted=false;
             }
             if(active&&config.syncAllowed())tracker.tick(account,config,false);
+            PurchaseOverlay.bind(active?tracker.data:null);
             if(active&&OwnerDevelopmentClient.owner(account)&&development.needsKey()){
                 if(!keyAlerted){
                     keyAlerted=true;
@@ -75,6 +77,7 @@ public final class SafeDriftClient implements ClientModInitializer{
                 }
             }
         });
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("safedrift","shopping"),(g,delta)->PurchaseOverlay.drawWorld(g));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("safedrift","profile"),(g,delta)->{
             Minecraft mc=Minecraft.getInstance();
             if(!config.hud||!hypixel(mc)||mc.gui.screen()!=null||tracker.data==null)return;
