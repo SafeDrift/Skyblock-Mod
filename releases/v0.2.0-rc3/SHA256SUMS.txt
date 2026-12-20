@@ -1,0 +1,2 @@
+f762165172c60c9c85babcded3ce9d8a5d9aadfd02a9a49b6ca27fcbc1bbe45b  The-Safehouse-26.3-0.2.0-rc3.jar
+f67eee9c7bd77d6618d5ac03bf5ac1f3ae138917635ec735bad9d49eefcf527f  The-Safehouse-0.2.0-rc3-Source-Patch.zip
