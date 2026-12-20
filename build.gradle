@@ -103,3 +103,11 @@ tasks.register('verifyShoppingList', JavaExec) {
     enableAssertions = true
 }
 tasks.named('check') { dependsOn 'verifyShoppingList' }
+
+tasks.register('verifyOverlayGeometry', JavaExec) {
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'net.safedrift.mod.OverlayGeometryTest'
+    enableAssertions = true
+}
+tasks.named('check') { dependsOn 'verifyOverlayGeometry' }

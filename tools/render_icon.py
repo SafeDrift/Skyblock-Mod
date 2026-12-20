@@ -1,20 +1,23 @@
-"""Draw original SafeDrift shield monogram with a high-contrast launcher tile."""
-from PIL import Image,ImageDraw,ImageFilter
+"""Original SafeDrift shield monogram; transparent, crisp, consistent silhouette."""
+from PIL import Image, ImageDraw
 from pathlib import Path
-size=1024
-im=Image.new('RGBA',(size,size));d=ImageDraw.Draw(im)
-d.rounded_rectangle((48,48,976,976),radius=196,fill='#101923',outline='#384e61',width=14)
-d.rounded_rectangle((70,70,954,954),radius=176,outline='#1e3345',width=8)
-# Original hexagonal shield shape, thicker at small sizes.
-outer=[(512,128),(855,302),(855,634),(512,892),(169,634),(169,302)]
-d.polygon(outer,fill='#36d5ff')
-inner=[(512,186),(802,335),(802,607),(512,828),(222,607),(222,335)]
-d.polygon(inner,fill='#142c3c')
-# An angular S, with broad strokes and deliberate negative space.
-monogram=[(704,290),(392,290),(300,382),(300,544),(604,544),(646,586),(646,620),(600,666),(322,666),(322,753),(642,753),(734,661),(734,550),(645,461),(387,461),(387,421),(431,377),(704,377)]
-d.polygon(monogram,fill='#59dcff')
-# Small accent bevels, retaining a legible silhouette at 16–32 pixels.
-d.line([(512,128),(855,302),(855,414)],fill='#bcf4ff',width=10)
+N=2048
+scale=N/1024
+def pts(p):return [(round(x*scale),round(y*scale)) for x,y in p]
+mask=Image.new('L',(N,N)); d=ImageDraw.Draw(mask)
+outer=[(512,72),(902,272),(902,626),(512,952),(122,626),(122,272)]
+inner=[(512,132),(844,304),(844,599),(512,878),(180,599),(180,304)]
+d.polygon(pts(outer),fill=255);d.polygon(pts(inner),fill=0)
+# Stroke-defined angular S, centered within the shield with generous negative space.
+s=[(696,305),(389,305),(311,383),(311,485),(365,539),(613,539),(659,585),(659,626),(613,672),(328,672),(328,728),(638,728),(715,651),(715,560),(638,483),(388,483),(367,462),(367,406),(412,361),(696,361)]
+d.polygon(pts(s),fill=255)
+image=Image.new('RGBA',(N,N)); grad=Image.new('RGB',(1,N))
+for y in range(N):
+ t=y/(N-1); grad.putpixel((0,y),(round(131-91*t),round(238-44*t),round(255-11*t)))
+gradient=grad.resize((N,N)).convert('RGBA');gradient.putalpha(mask)
+# Slightly dark shield interior, no square tile or fake bevel.
+inside=Image.new('RGBA',(N,N));ImageDraw.Draw(inside).polygon(pts(inner),fill=(13,28,40,240))
+image=Image.alpha_composite(inside,gradient)
 target=Path(__file__).resolve().parents[1]/'src/main/resources/assets/safedrift'
-im.resize((512,512),Image.Resampling.LANCZOS).save(target/'logo-hd.png')
-im.resize((128,128),Image.Resampling.LANCZOS).save(target/'icon.png')
+for filename,size in [('logo-hd.png',512),('icon.png',128)]:
+ image.resize((size,size),Image.Resampling.LANCZOS).save(target/filename,optimize=True)

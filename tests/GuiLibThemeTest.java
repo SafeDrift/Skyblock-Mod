@@ -20,5 +20,11 @@ public final class GuiLibThemeTest {
             if(!sheet.getProblems().isEmpty())throw new AssertionError("Purchase CSS warnings: "+sheet.getProblems());
             System.out.println("Purchase overlay stylesheet: "+sheet.getRules().size()+" rules; no warnings.");
         }
+        try(var stream=GuiLibThemeTest.class.getResourceAsStream("/assets/safedrift/ui/notifications.css")){
+            if(stream==null)throw new AssertionError("Missing notifications stylesheet");
+            var sheet=CssParser.INSTANCE.parseStylesheet(new String(stream.readAllBytes(),StandardCharsets.UTF_8),"safedrift:ui/notifications.css",Origin.AUTHOR);
+            if(!sheet.getProblems().isEmpty())throw new AssertionError(sheet.getProblems().toString());
+            System.out.println("Notification stylesheet: "+sheet.getRules().size()+" rules; no warnings.");
+        }
     }
 }

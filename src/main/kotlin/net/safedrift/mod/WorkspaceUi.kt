@@ -8,7 +8,12 @@ import java.util.Locale
 
 /** Original SafeDrift UI built on GuiLib; rendering native items from scoped catalog metadata. */
 object WorkspaceUi {
-    @JvmStatic fun open() {
+    internal var startChecklist=false
+        private set
+    @JvmStatic fun open()=openAt(false)
+    @JvmStatic fun openChecklist()=openAt(true)
+    private fun openAt(checklist:Boolean) {
+        startChecklist=checklist
         val mc = Minecraft.getInstance()
         val scale = workspaceScale(mc)
         GuiLib.open(Workspace, stylesheets = listOf("safedrift:ui/workspace.css"),
@@ -22,6 +27,7 @@ private enum class Page(val label: String, val description: String) {
     ATTRIBUTES("Attributes", "Shard and fusion upgrades"),
     PETS("Pets", "Missing pet tiers"),
     CHECKLIST("Checklist", "Your purchase plan"),
+    NOTIFICATIONS("Notifications", "Recent SafeDrift activity"),
     SETTINGS("Settings", "Sync and HUD preferences"),
     DEVELOPMENT("Development", "Owner service")
 }
@@ -61,7 +67,7 @@ private fun currentView(): View {
 
 private val Workspace = component("SafeDriftWorkspace") {
     var view by useState(currentView())
-    var page by useState(Page.OVERVIEW)
+    var page by useState(if(WorkspaceUi.startChecklist)Page.CHECKLIST else Page.OVERVIEW)
     var notice by useState("")
     var shopRevision by useState(PurchaseOverlay.list().revision())
     useInterval(400L) { view = currentView(); shopRevision = PurchaseOverlay.list().revision() }
@@ -94,7 +100,7 @@ private val Workspace = component("SafeDriftWorkspace") {
         div(className = "workspace-main") {
             div(className = "sidebar") {
                 div(className = "nav-group") { +"PROGRESSION" }
-                for (p in Page.entries.filter { it != Page.DEVELOPMENT && it != Page.SETTINGS && it != Page.CHECKLIST }) {
+                for (p in Page.entries.filter { it != Page.DEVELOPMENT && it != Page.SETTINGS && it != Page.CHECKLIST && it != Page.NOTIFICATIONS }) {
                     nav(p, visiblePage, false) { navigate(p) }
                 }
                 div(className = "nav-group") { +"SHOPPING" }
@@ -105,8 +111,9 @@ private val Workspace = component("SafeDriftWorkspace") {
                 div(className = "sidebar-spacer") {}
                 div(className = "nav-group") { +"PREFERENCES" }
                 if (view.owner) nav(Page.DEVELOPMENT, visiblePage, view.needsKey) { navigate(Page.DEVELOPMENT) }
+                button(className=if(visiblePage==Page.NOTIFICATIONS)"nav active" else "nav",onClick={navigate(Page.NOTIFICATIONS)}){span{+"◉"};span{+"Notifications"}}
                 nav(Page.SETTINGS, visiblePage, false) { navigate(Page.SETTINGS) }
-                div(className = "version") { +"v0.1.9" }
+                div(className = "version") { +"v0.1.10" }
             }
             div(className = if (visiblePage in listOf(Page.ACCESSORIES, Page.ATTRIBUTES, Page.PETS)) "main ledger-main" else "main", key = visiblePage.name) {
                 div(className = "page-heading") {
@@ -114,7 +121,7 @@ private val Workspace = component("SafeDriftWorkspace") {
                         div(className = "page-title") { +visiblePage.label }
                         if (visiblePage in listOf(Page.SETTINGS, Page.DEVELOPMENT)) div(className = "muted small") { +visiblePage.description }
                     }
-                    if (visiblePage !in listOf(Page.DEVELOPMENT, Page.SETTINGS, Page.CHECKLIST)) {
+                    if (visiblePage !in listOf(Page.DEVELOPMENT, Page.SETTINGS, Page.CHECKLIST, Page.NOTIFICATIONS)) {
                         button(className = "secondary", disabled = !view.service || view.loading || !SafeDriftClient.config.automaticSync,
                             onClick = {
                                 notice = if (!active()) "Join Hypixel to refresh your profile."
@@ -128,10 +135,11 @@ private val Workspace = component("SafeDriftWorkspace") {
                     div(className = "tracker-warning") { +"Backend update needed. Upgrade the SafeDrift Mod service for verified purchase quantities and shopping routes." }
                 }
                 when (visiblePage) {
-                    Page.CHECKLIST -> Checklist(view, key = "${view.account}:${view.data?.profile()}")
+                    Page.CHECKLIST -> Checklist(view, key = "${view.account}:${view.data?.profile()}:${view.data?.mode()}")
+                    Page.NOTIFICATIONS -> NotificationHistory(Unit)
                     Page.OVERVIEW -> Overview(OverviewProps(view, ::navigate))
                     Page.ACCESSORIES, Page.ATTRIBUTES, Page.PETS ->
-                        Tracker(TrackerProps(visiblePage, view), key = "${visiblePage.name}:${view.account}:${view.data?.profile()}")
+                        Tracker(TrackerProps(visiblePage, view), key = "${visiblePage.name}:${view.account}:${view.data?.profile()}:${view.data?.mode()}")
                     Page.SETTINGS -> Settings(view, key = view.account)
                     Page.DEVELOPMENT -> Development(view, key = "${view.account}:${view.paired}")
                 }
@@ -236,7 +244,6 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
     var scrollRow by useState(0)
     var selected by useState<String?>(null)
     var marketNotice by useState("")
-    var selecting by useState(false)
     var picked by useState(setOf<String>())
     val list=PurchaseOverlay.list()
     fun rowKey(r:TrackerData.Row)=r.id()+":"+r.name()+":"+r.action()
@@ -245,7 +252,7 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
         list.bind(snapshot)
         if(r.shopping().size==1){
             val entry=list.single(props.page.section(),r,snapshot.refreshedAt())?:return false
-            list.focus(entry)
+            list.focus(entry);list.addFocus()
             return PurchaseOverlay.navigate(entry,true,true)
         }
         if(r.shopping().isNotEmpty()){
@@ -257,6 +264,19 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
     }
     val section = props.view.data?.sections()?.get(props.page.section())
     val rows = section?.rows().orEmpty()
+    val selectedRows=rows.filter{rowKey(it) in picked&&!it.complete()&&it.shopping().isNotEmpty()}
+    fun addSelected(buy:Boolean){
+        val snap=props.view.data?:return
+        list.bind(snap)
+        val n=selectedRows.sumOf{list.add(props.page.section(),it,snap.refreshedAt())}
+        if(n>0){list.showQueue();SafeDriftNotifications.post(NotificationCenter.Kind.INFO,"Checklist updated","Added $n purchase line(s).",null,"")}
+        marketNotice=if(n>0)"" else "Already on checklist or list full."
+        if(buy){
+            list.showQueue()
+            if(!PurchaseOverlay.navigate(list.entries().firstOrNull{e->!e.done()&&selectedRows.any{r->e.group()==props.page.section()+":"+r.id()+":"+r.action()}},true,true))marketNotice="No market item available."
+        }
+        picked=emptySet()
+    }
     val chosen = rows.firstOrNull { it.id() + ":" + it.name() == selected }
     val filtered = useMemo(rows, query, all, sortName) {
         rows.filter {
@@ -319,11 +339,20 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
         div(className = "toolbar") {
             input(className = "search", value = query, placeholder = "Search upgrades…", maxLength = 80,
                 onChange = { query = it.value; scrollRow = 0 })
-            button(className=if(selecting)"secondary chosen" else "secondary",onClick={selecting=!selecting;picked=emptySet()}){+if(selecting)"✓ Selecting" else "Select"}
+            button(className="primary shopping-add",disabled=selectedRows.isEmpty(),onClick={addSelected(false)}){+("+ Add to checklist"+if(selectedRows.isNotEmpty())" (${selectedRows.size})" else "")}
             button(className = if (all) "secondary chosen" else "secondary", onClick = { all = !all; scrollRow = 0 }) {
                 +(if (all) "All items" else "Missing only")
             }
             button(className = "secondary", onClick = { sortName = !sortName; scrollRow = 0 }) { +(if (sortName) "A–Z" else if (props.page == Page.ACCESSORIES) "Coins / MP" else "Plan order") }
+        }
+        if(selectedRows.isNotEmpty())div(className="shopping-selection top-selection"){
+            span(className="shopping-count"){+"${selectedRows.size}"}
+            div(className="row-main"){
+                div(className="card-title"){+"${selectedRows.size} selected"}
+                div(className="muted small"){+((if(selectedRows.any{it.cost()==null})"Known subtotal: " else "Estimate: ")+TrackerData.coins(selectedRows.mapNotNull{it.cost()}.sum()))}
+            }
+            button(className="secondary",onClick={picked=emptySet()}){+"Clear"}
+            button(className="primary",onClick={addSelected(true)}){+"Purchase selected ↗"}
         }
         if (section.note().isNotBlank()) {
             val warning = listOf("unavailable", "stale", "review", "withheld", "fallback", "incomplete", "may not apply").any { section.note().contains(it, ignoreCase = true) }
@@ -347,12 +376,13 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
             if (start > 0) div(className = "ledger-spacer", key = "top-spacer", style = "height: ${start * 24 - 1}px;") {}
             for (i in start until end) {
                 val row = filtered[i]
-                button(className = "upgrade-row"+(if(selecting&&rowKey(row) in picked)" selected-shopping" else ""), title = row.name(), key = "${row.id()}:${row.name()}:$i", onClick = {
-                    if(selecting){
-                        if(!row.complete()&&row.shopping().isNotEmpty())picked=if(rowKey(row) in picked)picked-rowKey(row) else picked+rowKey(row)
-                    }else{selected = row.id() + ":" + row.name(); marketNotice = ""}
-                }) {
-                    if(selecting)span(className=if(rowKey(row) in picked)"shopping-check checked" else "shopping-check"){+if(rowKey(row) in picked)"✓" else if(row.shopping().isNotEmpty()&&!row.complete())"□" else "–"}
+                val canBuy=!row.complete()&&row.shopping().isNotEmpty()
+                val checked=rowKey(row) in picked
+                div(className="upgrade-row"+if(checked)" selected-shopping" else "",key=rowKey(row)){
+                    // Separate sibling controls: checkbox selection never opens the detail view.
+                    button(className="ledger-checkbox"+if(checked)" checked" else "",title=if(canBuy)"Select ${row.name()}" else "No verified purchase route",disabled=!canBuy,onClick={picked=if(checked)picked-rowKey(row) else picked+rowKey(row)}){+if(checked)"✓" else ""}
+                    button(className="ledger-detail",title=row.name(),onClick={selected=row.id()+":"+row.name();marketNotice=""}){
+
                     div(className = "item-frame", style = "border-color: #%06x;".format(Theme.rarity(row.rarity()) and 0xffffff)) {
                         item(SafeDriftClient.observed.icon(row, props.page.section()), className = "row-icon", decorations = false)
                     }
@@ -372,26 +402,10 @@ private val Tracker = component<TrackerProps>("Tracker") { props ->
                         }
                     }
                     span(className = "row-chevron arrow") { +"›" }
+                    }
                 }
             }
             if (end < filtered.size) div(className = "ledger-spacer", key = "bottom-spacer", style = "height: ${(filtered.size - end) * 24 - 1}px;") {}
-        }
-        val selectedRows=rows.filter{rowKey(it) in picked&&!it.complete()&&it.shopping().isNotEmpty()}
-        if(selecting&&selectedRows.isNotEmpty())div(className="shopping-selection"){
-            span(className="shopping-count"){+selectedRows.size.toString()}
-            div(className="row-main"){
-                div(className="card-title"){+"${selectedRows.size} upgrades selected"}
-                div(className="muted small"){+("Estimate: "+TrackerData.coins(selectedRows.mapNotNull{it.cost()}.sum()))}
-            }
-            button(className="secondary",onClick={picked=emptySet()}){+"Clear"}
-            button(className="secondary",onClick={
-                props.view.data?.let{snap->list.bind(snap);val n=selectedRows.sumOf{list.add(props.page.section(),it,snap.refreshedAt())};if(n>0)list.showQueue();marketNotice=if(n>0)"Added $n purchase line(s)." else "Already on checklist or list full."}
-                picked=emptySet()
-            }){+"+ Checklist"}
-            button(className="primary",onClick={
-                props.view.data?.let{snap->list.bind(snap);selectedRows.forEach{list.add(props.page.section(),it,snap.refreshedAt())};list.showQueue()
-                    if(!PurchaseOverlay.navigate(list.entries().firstOrNull{e->!e.done()&&selectedRows.any{r->e.group()==props.page.section()+":"+r.id()+":"+r.action()}},false,true))marketNotice="No market item available."}
-            }){+"Buy selected ›"}
         }
         if(marketNotice.isNotBlank())div(className="notice floating-notice"){+marketNotice}
     }
@@ -406,6 +420,12 @@ private val Settings = component<View>("Settings") { view ->
     var size by useState(c.workspaceSize())
     var motion by useState(c.motion)
     var notice by useState("")
+    var shopScale by useState(c.shoppingScale())
+    var receiptDetection by useState(c.autoPurchaseDetection)
+    var notify by useState(c.notifications)
+    var notifySound by useState(c.notificationSound)
+    var duration by useState(c.notificationSeconds())
+    var corner by useState(c.notificationCorner())
     fun save() { notice = if (c.save()) "Preferences saved" else "Changed for this session; could not save." }
     fun move(dx: Int, dy: Int) {
         val w = Minecraft.getInstance().window
@@ -436,6 +456,31 @@ private val Settings = component<View>("Settings") { view ->
                 }
                 switch(checked = motion, onChange = { c.motion = it.checked; motion = it.checked; save() })
             }
+        }
+        div(className="section-title"){+"Shopping window"}
+        div(className="setting-card"){
+            div(className="setting-row"){
+                div(className="card-copy"){div(className="card-title"){+"Shopping overlay scale"};div(className="muted small"){+"Saved across sessions."}}
+                div(className="size-options"){
+                    for((label,preset) in listOf("Compact" to 75,"Default" to 100,"Large" to 125))button(className=if(shopScale==preset)"secondary chosen" else "secondary",onClick={c.shoppingScale=preset;shopScale=preset;save()}){+label}
+                }
+            }
+            div(className="setting-row"){
+                div(className="card-copy"){div(className="card-title"){+"Position and cursor"};div(className="muted small"){+("Drag title bar in menus, or press "+(SafeDriftClient.cursorKey?.translatedKeyMessage?.string?:"K")+" · change in Minecraft Controls.")}}
+                button(className="secondary",onClick={c.resetShopping();shopScale=c.shoppingScale();save()}){+"Reset window"}
+            }
+            div(className="setting-row"){
+                div(className="card-copy"){div(className="card-title"){+"Detect completed purchases"};div(className="muted small"){+"Passive success receipts and verified inventory changes."}}
+                switch(checked=receiptDetection,onChange={c.autoPurchaseDetection=it.checked;receiptDetection=it.checked;save()})
+            }
+        }
+        div(className="section-title"){+"Notifications"}
+        div(className="setting-card"){
+            div(className="setting-row"){div(className="card-copy"){div(className="card-title"){+"Show notifications"};div(className="muted small"){+"Shopping, sync and development status."}};switch(checked=notify,onChange={c.notifications=it.checked;notify=it.checked;save()})}
+            div(className="setting-row"){div(className="card-copy"){div(className="card-title"){+"Notification sound"}};switch(checked=notifySound,onChange={c.notificationSound=it.checked;notifySound=it.checked;save()})}
+            div(className="setting-row"){div(className="card-copy"){div(className="card-title"){+"Duration"}};div(className="size-options"){for(sec in listOf(3,4,6,8))button(className=if(duration==sec)"secondary chosen" else "secondary",onClick={c.notificationSeconds=sec;duration=sec;save()}){+"${sec}s"}}}
+            div(className="setting-row"){div(className="card-copy"){div(className="card-title"){+"Position"}};div(className="size-options"){for((short,value) in listOf("TL" to "TOP_LEFT","TR" to "TOP_RIGHT","BL" to "BOTTOM_LEFT","BR" to "BOTTOM_RIGHT"))button(className=if(corner==value)"secondary chosen" else "secondary",onClick={c.notificationCorner=value;corner=value;save()}){+short}}}
+            button(className="secondary back",onClick={SafeDriftNotifications.post(NotificationCenter.Kind.INFO,"SafeDrift notifications","Your notification settings are ready.",null,"")}){+"Test notification"}
         }
         div(className = "section-title") { +"Data & privacy" }
         div(className = "setting-card") {
@@ -520,32 +565,54 @@ private val Checklist=component<View>("Checklist"){view->
     val list=PurchaseOverlay.list()
     var revision by useState(list.revision())
     var message by useState("")
-    useInterval(300L){revision=list.revision()}
-    val entries=if(revision>=0)list.entries() else emptyList()
+    useInterval(180L){revision=list.revision()}
+    val entries=if(revision>=0)list.products() else emptyList()
     val pending=entries.filter{!it.done()}
     div(className="shopping-selection"){
         span(className="shopping-count"){+pending.size.toString()}
         div(className="row-main"){
-            div(className="card-title"){+"${entries.size-pending.size} / ${entries.size} completed"}
-            div(className="muted small"){+((if(pending.any{it.purchase().cost()==null})"Known subtotal: " else "Remaining estimate: ")+TrackerData.coins(pending.mapNotNull{it.purchase().cost()}.sum()))}
+            div(className="card-title"){+"${list.completed()} completed · ${pending.size} remaining"}
+            div(className="muted small"){+((if(pending.any{it.partialPrice()})"Known subtotal: " else "Remaining estimate: ")+TrackerData.coins(pending.sumOf{it.knownCost()}))}
         }
-        button(className="secondary",onClick={list.clearDone();revision=list.revision()}){+"Clear done"}
-        button(className="secondary",onClick={list.showQueue();GuiLib.close()}){+"Show overlay"}
-        button(className="primary",disabled=pending.isEmpty(),onClick={list.showQueue();if(!PurchaseOverlay.navigate(pending.firstOrNull(),false,true))message="Market navigation unavailable."}){+"Open next ›"}
+        button(className="secondary",disabled=pending.isEmpty(),onClick={list.showQueue();GuiLib.close()}){+"Show overlay"}
+        button(className="primary",disabled=pending.isEmpty(),onClick={list.showQueue();if(!PurchaseOverlay.navigate(pending.firstOrNull()?.next(),true,true))message="Market navigation unavailable."}){+"Purchase next ↗"}
     }
     scroll(className="page-scroll"){
         if(entries.isEmpty())div(className="empty"){+"No items yet. Select upgrades and add them to the checklist."}
         for(e in entries){
             val p=e.purchase()
             div(className="shopping-plan-line"+if(e.done())" shopping-done" else "",key=e.key()){
-                item(SafeDriftClient.observed.icon(p.asRow(),e.section()),className="shopping-list-icon",decorations=false)
-                div(className="row-main"){div(className="card-title",style=rarity(p.rarity())){+p.name()};div(className="muted small"){+"${p.market()} · ×${p.quantity()} · ${e.target()}"}}
-                span(className="coin"){+TrackerData.coins(p.cost())}
-                button(className="secondary",disabled=e.done(),onClick={list.showQueue();if(!PurchaseOverlay.navigate(e,false,true))message="Market navigation unavailable."}){+"Open"}
-                button(className="secondary",onClick={list.toggle(e.key());revision=list.revision()}){+if(e.done())"✓" else "○"}
-                button(className="secondary",onClick={list.remove(e.key());revision=list.revision()}){+"×"}
+                item(SafeDriftClient.observed.icon(p.asRow(),e.first().section()),className="shopping-list-icon",decorations=false)
+                div(className="row-main"){div(className="card-title",style=rarity(p.rarity())){+p.name()};div(className="muted small"){+"${p.market()} · ×${e.left()} · ${e.target()}"}}
+                span(className="coin"){+if(e.partialPrice())(if(e.knownCost()>0)TrackerData.coins(e.knownCost())+"+" else "—") else TrackerData.coins(e.total())}
+                button(className="primary",disabled=e.done(),onClick={list.showQueue();if(!PurchaseOverlay.navigate(e.next(),true,true))message="Market navigation unavailable."}){+"Purchase ↗"}
+                button(className="secondary",disabled=e.done(),title="Mark completed manually",onClick={PurchaseOverlay.complete(e.key());revision=list.revision()}){+if(e.done())"✓" else "□ Done"}
+                button(className="secondary",title="Remove",onClick={list.removeProduct(e.key());revision=list.revision()}){+"×"}
             }
         }
     }
     if(message.isNotBlank())div(className="notice"){+message}
+}
+
+private val NotificationHistory=component<Unit>("NotificationHistory"){
+    var history by useState(SafeDriftNotifications.history())
+    useInterval(300L){history=SafeDriftNotifications.history()}
+    div(className="shopping-selection"){
+        div(className="row-main"){div(className="card-title"){+"Recent activity"};div(className="muted small"){+"${history.size} notifications this session"}}
+        button(className="secondary",disabled=history.isEmpty(),onClick={SafeDriftNotifications.clearHistory();history=emptyList()}){+"Clear history"}
+    }
+    scroll(className="page-scroll"){
+        if(history.isEmpty())div(className="empty"){+"No notifications yet."}
+        for(n in history){
+            div(className="shopping-plan-line",key=n.id(),style="border-left-color:${n.kind().color};"){
+                if(n.item()!=null)item(SafeDriftClient.observed.icon(n.item().asRow(),n.section()),className="shopping-list-icon",decorations=false)
+                else img("safedrift:logo-hd.png",className="shopping-list-icon")
+                div(className="row-main"){
+                    div(className="muted small",style="color:${n.kind().color};"){+n.kind().label}
+                    div(className="card-title"){+n.title()}
+                    div(className="muted small"){+n.detail()}
+                }
+            }
+        }
+    }
 }

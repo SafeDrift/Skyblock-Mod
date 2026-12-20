@@ -7,15 +7,21 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.minecraft.network.chat.Component;
-import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 
 public final class SafeDriftClient implements ClientModInitializer{
     static Config config;
     static final TrackerClient tracker=new TrackerClient();
     static final OwnerDevelopmentClient development=new OwnerDevelopmentClient();
-    private static final SystemToast.SystemToastId DEV_TOAST=new SystemToast.SystemToastId(6000L);
+    private static final PurchaseObservation purchaseObservation=new PurchaseObservation();
+    static KeyMapping cursorKey;
+    private static String lastStatus="";
+    private static boolean hasSynced=false;
     private static boolean keyAlerted=false;
     private static int ownerRevision=0;
     static boolean wasHypixel=false;
@@ -33,6 +39,9 @@ public final class SafeDriftClient implements ClientModInitializer{
     @Override public void onInitializeClient(){
         config=Config.load();
         PurchaseOverlay.install();
+        cursorKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.safedrift.shopping_cursor",InputConstants.KEY_K,KeyMapping.Category.register(Identifier.fromNamespaceAndPath("safedrift","controls"))),KeyMappingContext.IN_GAME);
+        // SYSTEM/GAME messages only, not player chat or actionbar. Read-only observation.
+        ClientReceiveMessageEvents.GAME.register((message,overlay)->{if(!overlay)purchaseObservation.receive(Minecraft.getInstance(),message.getString());});
         // Fabric intercepts this client command locally; no command packet goes to Hypixel.
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(LiteralArgumentBuilder.<FabricClientCommandSource>literal("safedriftqol")
@@ -46,20 +55,32 @@ public final class SafeDriftClient implements ClientModInitializer{
             boolean active=hypixel(mc);
             String account=username(mc);
             boolean changed=!account.equals(lastAccount);
-            if(changed){development.account(account);keyAlerted=false;}
+            if(changed){development.account(account);keyAlerted=false;SafeDriftNotifications.reset();hasSynced=false;lastStatus="";}
             boolean ownerChanged=development.revision!=ownerRevision;
             ownerRevision=development.revision;
-            if(changed||(wasHypixel&&!active)||ownerChanged){tracker.clear();observed.clear();}
+            if(changed||(wasHypixel&&!active)||ownerChanged){tracker.clear();observed.clear();purchaseObservation.clear();}
             lastAccount=account;
             if(active&&(!wasHypixel||changed)){
                 development.check(account,config);keyAlerted=false;
             }
             if(active&&config.syncAllowed())tracker.tick(account,config,false);
+            boolean newScope=!PurchaseOverlay.list().bound(active?tracker.data:null);
             PurchaseOverlay.bind(active?tracker.data:null);
+            if(newScope)purchaseObservation.clear();
+            if(active){PurchaseOverlay.tick();if(localTicks%2==0)purchaseObservation.tick(mc);}
+            while(cursorKey.consumeClick()){if(active)PurchaseOverlay.openCursor();}
+            if(active&&!tracker.loading&&!tracker.status.equals(lastStatus)){
+                String st=tracker.status;
+                if(st.equals("Synced")&&!hasSynced){SafeDriftNotifications.post(NotificationCenter.Kind.INFO,"Profile synced",tracker.data==null?"SkyBlock data ready.":tracker.data.profile()+" · tracker ready.",null,"");hasSynced=true;}
+                else if(!st.equals("Synced")&&hasSynced&&(st.toLowerCase(Locale.ROOT).contains("error")||st.toLowerCase(Locale.ROOT).contains("unavailable"))){
+                    SafeDriftNotifications.post(NotificationCenter.Kind.ERROR,"Profile sync interrupted","Check the service or refresh in SafeDrift.",null,"");hasSynced=false;
+                }
+                lastStatus=st;
+            }
             if(active&&OwnerDevelopmentClient.owner(account)&&development.needsKey()){
                 if(!keyAlerted){
                     keyAlerted=true;
-                    SystemToast.addOrUpdate(mc.gui.toastManager(),DEV_TOAST,Component.literal("SafeDrift Development"),Component.literal("Development key required. Open /safedriftqol → Development."));
+                    SafeDriftNotifications.post(NotificationCenter.Kind.WARNING,"Development key required","Open SafeDrift → Development to renew.",null,"");
                 }
             } else keyAlerted=false;
             if(active && (++localTicks%40==0 || !wasHypixel || changed))observed.observe(mc);

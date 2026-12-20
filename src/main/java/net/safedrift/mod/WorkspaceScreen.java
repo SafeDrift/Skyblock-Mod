@@ -152,7 +152,7 @@ final class WorkspaceScreen extends Screen {
         txt(g,"SKYBLOCK WORKSPACE",16,19,MUTED,Math.max(0,side-20));
         txt(g,tab.label,left,11,TEXT,right-left-35);
         var tr=SafeDriftClient.tracker;var d=tr.data;
-        txt(g,"v0.1.9",8,viewHeight-15,MUTED,side-12);
+        txt(g,"v0.1.10",8,viewHeight-15,MUTED,side-12);
         if(tab==Tab.DEVELOPMENT){
             int cardW=Math.min(420,right-left);
             panel(g,left,39,cardW,Math.min(173,viewHeight-56));
@@ -251,7 +251,7 @@ final class WorkspaceScreen extends Screen {
     @Override public boolean mouseClicked(MouseButtonEvent rawEvent,boolean doubleClick){
         MouseButtonEvent event=workspaceEvent(rawEvent);
         if(super.mouseClicked(event,doubleClick))return true;
-        if(event.button()!=0||!trackerTab()||event.x()<left||event.x()>=right)return false;
+        if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||!trackerTab()||event.x()<left||event.x()>=right)return false;
         if(detail!=null&&event.y()>=124&&event.y()<142){
             if(event.x()>=right-70&&!detail.complete()){String command=MarketAction.command(detail.auctionId(),detail.bazaarSearch());
                 if(command!=null&&SafeDriftClient.hypixel(minecraft)&&minecraft.getConnection()!=null){minecraft.gui.setScreen(null);minecraft.getConnection().sendCommand(command);return true;}}

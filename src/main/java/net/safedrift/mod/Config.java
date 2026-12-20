@@ -18,6 +18,19 @@ final class Config {
     int hudX=8, hudY=8;
     int workspaceSize=100;
     boolean motion=true;
+    double shoppingX=0.0, shoppingY=0.12;
+    int shoppingScale=100;
+    boolean shoppingMinimized=false;
+    boolean notifications=true, notificationSound=false, autoPurchaseDetection=true;
+    int notificationSeconds=4;
+    String notificationCorner="TOP_RIGHT";
+    int shoppingScale(){return Math.max(65,Math.min(140,shoppingScale));}
+    int notificationSeconds(){return Math.max(2,Math.min(10,notificationSeconds));}
+    double shoppingX(){return OverlayGeometry.fraction(shoppingX,0);}
+    double shoppingY(){return OverlayGeometry.fraction(shoppingY,.12);}
+    String notificationCorner(){return java.util.Set.of("TOP_RIGHT","TOP_LEFT","BOTTOM_RIGHT","BOTTOM_LEFT").contains(notificationCorner==null?"":notificationCorner)?notificationCorner:"TOP_RIGHT";}
+    void resetShopping(){shoppingX=0;shoppingY=.12;shoppingScale=100;shoppingMinimized=false;}
+
     int workspaceSize(){return workspaceSize>=85&&workspaceSize<=115?workspaceSize:100;}
 
     static Config load(){

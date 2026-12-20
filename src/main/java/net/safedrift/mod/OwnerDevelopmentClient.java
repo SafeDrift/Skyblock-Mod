@@ -113,7 +113,7 @@ final class OwnerDevelopmentClient {
         worker.execute(()->{
             int result=0;String code="";
             try {
-                HttpRequest.Builder request=HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(65)).header("Authorization","Bearer "+auth).header("Accept","application/json").header("User-Agent","SafeDrift-Mod/0.1.9");
+                HttpRequest.Builder request=HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(65)).header("Authorization","Bearer "+auth).header("Accept","application/json").header("User-Agent","SafeDrift-Mod/0.1.10");
                 if(key!=null){JsonObject body=new JsonObject();body.addProperty("key",key);request.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString()));}
                 else request.GET();
                 HttpResponse<InputStream> reply=http.send(request.build(),HttpResponse.BodyHandlers.ofInputStream());

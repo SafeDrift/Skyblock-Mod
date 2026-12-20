@@ -427,3 +427,20 @@ input:focus { border-color: var(--accent); }
 .motion .shopping-count { transition:background-color 190ms ease-out,border-color 190ms ease-out; }
 .motion .shopping-check.checked { animation:page-in 180ms ease-out; }
 .reduced-motion .shopping-plan-line, .reduced-motion .shopping-count, .reduced-motion .shopping-check { transition:none;animation:none; }
+
+/* v0.1.10 — independent persistent selection column and compact top actions. */
+.logo-tile { background:transparent;border:0;padding:0; }
+.logo {width:33px;height:33px;}
+.ledger-main .upgrade-row {gap:4px;padding:1px 5px;}
+.ledger-detail {display:flex;align-items:center;gap:5px;flex:1 1 0;min-width:0;background:transparent;border:0;border-radius:0;padding:0;text-align:left;}
+.ledger-detail:hover {background:transparent;border-color:transparent;}
+.ledger-checkbox {width:11px;height:11px;min-width:11px;padding:0;flex-shrink:0;background:#111d27;border:1px solid #527080;border-radius:2px;color:#b9edf8;font-size:8px;font-weight:bold;display:flex;align-items:center;justify-content:center;transition:background-color 160ms,border-color 160ms,transform 120ms;}
+.ledger-checkbox:hover {background:#25495b;border-color:#70cee5;}
+.ledger-checkbox.checked {background:#296477;border-color:#70def7;color:#effcff;}
+.ledger-checkbox:disabled {opacity:.28;}
+.ledger-main .upgrade-row.selected-shopping {background:#193b4a;border-left-color:#62d9f6;}
+.shopping-add {padding:3px 6px;font-size:8px;white-space:nowrap;}
+.top-selection {padding:3px 5px;gap:5px;}
+@keyframes check-pop {from{transform:scale(.82);}70%{transform:scale(1.13);}to{transform:scale(1);}}
+.motion .ledger-checkbox.checked {animation:check-pop 200ms cubic-bezier(.16,1,.3,1);}
+.reduced-motion .ledger-checkbox {transition:none;animation:none;}

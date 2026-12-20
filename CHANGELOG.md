@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.10 — Interactive shopping window
+- Correct Minecraft 26.3 SDL left-click mapping and use actual native panel/button bounds, including chat, inventory and market menus.
+- Always-visible ledger selection checkboxes, selection count and Add to checklist action.
+- Original transparent HD shield and launcher icon; compact grouped purchase cards, cyan purchase actions, animated feedback and empty-window dismissal.
+- Drag, minimize, close, adjustable scale, reset position, customizable cursor key and locally persisted window placement.
+- Passive Bazaar receipt and corroborated Auction House inventory detection; partial quantities, automatic completion and manual fallback.
+- SafeDrift notification system with history, preferences and reduced motion.
+- Client-only update; compatible with deployed 0.1.9 backend. Live multiplayer visual and interaction testing remains required.
+
 ## 0.1.9 — Shopping workspace & purchase guide
 - Multi-select upgrades, add verified purchase lines to a profile-scoped session checklist, and see quantity, rarity, icon, market and estimated cost.
 - Native shopping guide with large item appearance and interactive side panel in compatible chest menus; manual check-off, remove, open next and clear completed. Read-only HUD outside menus.
