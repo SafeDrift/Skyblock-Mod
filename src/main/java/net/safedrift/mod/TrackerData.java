@@ -13,7 +13,9 @@ final class TrackerData {
     }
     record Row(String id,String name,String rarity,String action,String progress,Double cost,Double efficiency,Double cumulative,boolean complete,List<String> details,String auctionId,String bazaarSearch,Icon icon,String attributeCode,List<Purchase> shopping){}
     record Completion(int completed,int total,String basis) {}
-    record Section(String note,List<Metric> metrics,List<Row> rows,Completion completion) {}
+    record Section(String note,List<Metric> metrics,List<Row> rows,Completion completion,List<Row> directRows) {
+        Section(String note,List<Metric> metrics,List<Row> rows,Completion completion){this(note,metrics,rows,completion,null);}
+    }
     record Snapshot(String player,String profile,String mode,long refreshedAt,Map<String,Section> sections,String serviceVersion){}
     static String str(JsonObject o,String k,String fallback){
         try {JsonElement j=o.get(k);if(j==null||j.isJsonNull()||!j.isJsonPrimitive())return fallback;
@@ -53,6 +55,19 @@ final class TrackerData {
         }
         return List.copyOf(out);
     }
+    static List<Row> parseRows(JsonArray array){
+        List<Row> rows=new ArrayList<>();
+        for(JsonElement el:array){
+                if(rows.size()>=1500)break;if(!el.isJsonObject())continue;JsonObject r=el.getAsJsonObject();
+                List<String> details=new ArrayList<>();
+                if(r.has("details")&&r.get("details").isJsonArray())for(JsonElement d:r.getAsJsonArray("details")){
+                    if(details.size()>=100)break;if(d.isJsonPrimitive()){String st=d.getAsString().replaceAll("[\\p{Cntrl}§]"," ");details.add(st.substring(0,Math.min(240,st.length())));}
+                }
+                rows.add(new Row(str(r,"id",""),str(r,"name","Unknown"),str(r,"rarity",""),str(r,"action","Unavailable"),
+                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search",""),icon(r),attributeCode(r),shopping(r)));
+            }
+        return List.copyOf(rows);
+    }
     static Snapshot parse(String raw,String expected){
         JsonObject root=JsonParser.parseString(raw).getAsJsonObject();
         if(!"1".equals(str(root,"schema","")))throw new IllegalArgumentException("Incompatible tracker API");
@@ -69,15 +84,7 @@ final class TrackerData {
                 if(metrics.size()>=24)break;if(!el.isJsonObject())continue;JsonObject m=el.getAsJsonObject();
                 metrics.add(new Metric(str(m,"label","Metric"),str(m,"value","Unavailable")));
             }
-            if(s.has("rows")&&s.get("rows").isJsonArray())for(JsonElement el:s.getAsJsonArray("rows")){
-                if(rows.size()>=1500)break;if(!el.isJsonObject())continue;JsonObject r=el.getAsJsonObject();
-                List<String> details=new ArrayList<>();
-                if(r.has("details")&&r.get("details").isJsonArray())for(JsonElement d:r.getAsJsonArray("details")){
-                    if(details.size()>=100)break;if(d.isJsonPrimitive()){String st=d.getAsString().replaceAll("[\\p{Cntrl}§]"," ");details.add(st.substring(0,Math.min(240,st.length())));}
-                }
-                rows.add(new Row(str(r,"id",""),str(r,"name","Unknown"),str(r,"rarity",""),str(r,"action","Unavailable"),
-                    str(r,"progress",""),number(r,"cost"),number(r,"efficiency"),number(r,"cumulative"),bool(r,"complete"),List.copyOf(details),str(r,"auction_id",""),str(r,"bazaar_search",""),icon(r),attributeCode(r),shopping(r)));
-            }
+            if(s.has("rows")&&s.get("rows").isJsonArray())rows.addAll(parseRows(s.getAsJsonArray("rows")));
             Completion completion=null;
             if(s.has("completion")&&s.get("completion").isJsonObject()){
                 JsonObject v=s.getAsJsonObject("completion");
@@ -86,7 +93,7 @@ final class TrackerData {
                 if(done!=null&&total!=null&&done==Math.floor(done)&&total==Math.floor(total)&&done<=total&&total>0&&total<=10000&&!basis.isBlank())
                     completion=new Completion(done.intValue(),total.intValue(),basis);
             }
-            sections.put(name,new Section(str(s,"note","Tracker section unavailable."),List.copyOf(metrics),List.copyOf(rows),completion));
+            sections.put(name,new Section(str(s,"note","Tracker section unavailable."),List.copyOf(metrics),List.copyOf(rows),completion,s.has("direct_rows")&&s.get("direct_rows").isJsonArray()?parseRows(s.getAsJsonArray("direct_rows")):null));
         }
         Double stamp=number(root,"refreshed_at");
         if(stamp==null||stamp<1||stamp>System.currentTimeMillis()/1000.0+300)throw new IllegalArgumentException("Invalid profile timestamp");

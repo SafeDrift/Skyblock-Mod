@@ -103,7 +103,7 @@ def owned(member):
     for raw in decode(bag)['i']:
         a,name,mp,r=itemdata(raw);i=a.get('id')
         if not i:continue
-        if i not in out or (mp or 0)>(out[i]['mp'] or 0):out[i]=dict(name=name,mp=mp,rarity=r,recomb=bool(a.get('rarity_upgrades')))
+        if i not in out or (mp or 0)>(out[i]['mp'] or 0):out[i]=dict(name=name,mp=mp,rarity=r,recomb=bool(a.get('rarity_upgrades')),enrichment=a.get('talisman_enrichment'))
     return out
 def families(ids,parents):
     groups={i:{i} for i in ids}
@@ -113,6 +113,31 @@ def families(ids,parents):
         full=set().union(*(groups[v] for v in linked))
         for v in full:groups[v]=full
     return {tuple(sorted(g)) for g in groups.values()}
+def accessory_progress(groups,cat,own,complete):
+    """Catalog maximum follows the website goals; remaining actions count currently
+    owned strongest family members only, independently of live prices."""
+    maximum=0; unknown=False; ownership_unknown=False; recombs=0; enrichments=0; tags={}
+    for g in groups:
+        i=g['target']; x=cat[i]; t=catalog_plan.PROGRESS.get(i,(catalog_plan.tier(x),))[0]
+        final=catalog_plan.NEXT.get(t,t) if catalog_plan.allowed(x) else t
+        ap=catalog_plan.ap_for(i,final)
+        if ap is None:unknown=True
+        maximum+=max(g['current'],ap or 0)
+        members=[k for k in g['group'] if k in own]
+        if not members:continue
+        key=max(members,key=lambda k:(own[k]['mp'] or 0,k==i))
+        r=own[key]; actual=(r.get('rarity') or '').replace(' ','_')
+        flags=[]
+        if actual not in (*catalog_plan.POWER,'DIVINE','SPECIAL','VERY_SPECIAL'):ownership_unknown=True
+        if not r['recomb'] and actual in catalog_plan.NEXT and catalog_plan.allowed(cat[key]):
+            recombs+=1;flags.append('Needs recombobulation')
+        if actual in ('LEGENDARY','MYTHIC','DIVINE') and not r.get('enrichment'):
+            enrichments+=1;flags.append('Needs enrichment')
+        if r.get('enrichment'):flags.append('Enriched')
+        if r['recomb']:flags.append('Recombined')
+        tags[key]=flags
+    return (maximum if complete and not unknown else None,recombs if complete and not ownership_unknown else None,enrichments if complete and not ownership_unknown else None,tags)
+
 def accessory_plan(own,s):
     if own is None:return section('Accessory bag unavailable. Enable Inventory API in SkyBlock.')
     cat={k:v for k,v in s['items'].items() if v.get('category')=='ACCESSORY'}
@@ -172,21 +197,50 @@ def accessory_plan(own,s):
         i=g['target'];v=cat[i]
         details=[g['status'],v.get('obtainment') or v.get('rift_obtainment') or 'Acquisition unverified.']
         unpriced.append(row(i,v['name'],v.get('tier'),g['status'],details=details,icon=item_icons.item(v)))
+    groups=plan['main']+plan['bottom']+plan['done']
+    maximum,recombs,enrichments,tags=accessory_progress(groups,cat,own,plan['complete'])
     complete=[]
     for i,r in sorted(own.items(),key=lambda p:p[1]['name']):
-        complete.append(row(i,r['name'],r['rarity'],'Owned',f"{text(r['mp'])} MP",done=True,icon=item_icons.item(cat.get(i,{}))))
-    groups=plan['main']+plan['bottom']+plan['done']
+        complete.append(row(i,r['name'],r['rarity'],'Needs enrichment' if 'Needs enrichment' in tags.get(i,[]) else 'Needs recombobulation' if 'Needs recombobulation' in tags.get(i,[]) else 'Owned',f"{text(r['mp'])} MP",done=True,details=tags.get(i,[]),icon=item_icons.item(cat.get(i,{}))))
     owned_families=sum(bool(g['owned']) for g in groups)
     mp=bag_mp(own,s)
     note='Highest family targets · gross coins/MP · verified BIN, craft and recombination estimates.'
     if not market:note='Auction pricing unavailable or stale. Only verified available routes priced.'
     if not plan['complete']:note+=' Some ownership data needs review; cumulative costs withheld.'
-    return section(note,[metric('Magical Power',mp),metric('Families owned',f"{owned_families} / {len(groups)}"),metric('Priced upgrades',len(candidates))],candidates+unpriced+complete,completion(owned_families,len(groups),"Catalog families owned") if plan['complete'] else None)
+    metrics=[metric('Magical Power',f"{mp:,} / {maximum:,}" if mp is not None and maximum is not None else mp),metric('Families owned',f"{owned_families} / {len(groups)}")]
+    for label,value in [('Recombs left',recombs),('Enrichments left',enrichments)]:
+        if value is None or value>0:metrics.append(metric(label,value))
+    return section(note,metrics,candidates+unpriced+complete,completion(owned_families,len(groups),"Catalog families owned") if plan['complete'] else None)
 def bag_mp(own,s):
     if own is None or not s['parents'] or not all(v['mp'] is not None for v in own.values()):return None
     cat=[x for x in s['items'].values() if x.get('category')=='ACCESSORY']
     if not cat or not set(own)<={x['id'] for x in cat}:return None
     return sum(max(own[i]['mp'] for i in g if i in own) for g in catalog_plan.group_catalog(cat,s['parents']) if any(i in own for i in g))
+def attribute_details(r,desc):
+    d=desc.get(r['code'],{})
+    lines=[str(d.get('title') or r.get('title') or r['name'])]
+    for k in ('description','desc','effect'):
+        v=d.get(k)
+        if isinstance(v,str) and v and v not in lines:lines.append(v)
+    return lines
+
+def direct_attribute_rows(report,baz,s,desc):
+    result=[]
+    for r in report['rows']:
+        qty=r.get('to_max');lvl=r.get('level')
+        if lvl is None:continue
+        price=None
+        if qty and r['product_id'] in baz:
+            try:price=fusion.Book(baz[r['product_id']]['buy_summary']).cost(qty)
+            except Exception:pass
+        pp=purchase(r['product_id'],r['name'],'bazaar',qty,r['rarity'],price,icon=shard_appearance(r,s),code=r['code']) if price is not None else None
+        result.append(row(r['product_id'],r['name'],r['rarity'],'Maxed' if lvl==10 else 'Purchase' if price is not None else 'Unpriced',f"{lvl}/10 · {qty} needed",price,done=lvl==10,details=attribute_details(r,desc),bazaar=r['name'] if price is not None else None,icon=shard_appearance(r,s),attribute_code=r['code'],shopping=[pp] if pp else []))
+    result.sort(key=lambda r:(r['complete'],r['cost'] is None,r['cost'] or 0))
+    total=0
+    for r in result:
+        if r['cost'] is not None and not report['unknown_stack_ids']:total+=r['cost'];r['cumulative']=total
+    return result
+
 def attr_plan(member,s):
     profile=member.get('attributes',{});stacks=profile.get('stacks')
     if not isinstance(stacks,dict):return section('Attribute stacks API unavailable.')
@@ -210,7 +264,7 @@ def attr_plan(member,s):
         except (KeyError,TypeError,ValueError,AttributeError):issues.append(c)
     matched=[r for r in full if r['code']!='L4']
     # Price only exact, verified Bazaar IDs; missing depth is unpriced.
-    report=attributes.partial_plan(matched,stacks,None);stat=report['summary'];result=[]
+    report=attributes.partial_plan(matched,stacks,None);stat=report['summary'];direct=direct_attribute_rows(report,baz,s,desc);result=[]
     if baz and not issues and meta.get('shards'):
         try:
             books={k:{'buy_summary':v.get('buy_summary',[])} for k,v in baz.items()}
@@ -219,7 +273,7 @@ def attr_plan(member,s):
             for r in plan:
                 route=r['route'];cost=r['cost'];qty=r['quantity']
                 act='Maxed' if not qty else 'Unpriced' if cost is None else 'Fuse' if route and route.steps else 'Purchase'
-                details=[f"{r['syphoned']} / {r['target']} syphoned · {qty} needed"]
+                details=attribute_details(r,desc)+[f"{r['syphoned']} / {r['target']} syphoned · {qty} needed"]
                 shopping=[]
                 if qty and cost is not None and route:
                     if route.steps:
@@ -236,20 +290,13 @@ def attr_plan(member,s):
                     for c,q in route.purchases:details.append(f"Buy {q} × {meta['shards'][c]['name']}")
                     for step in route.steps:details.append(f"{step.times} fusion(s): "+' + '.join(f"{q} × {meta['shards'][c]['name']}" for c,q in step.inputs)+f" → {step.output} × {meta['shards'][step.target]['name']}")
                 result.append(row(r['product_id'],r['name'],r['rarity'],act,f"{r['level']}/10 · {qty} needed",cost if qty else None,cum=r.get('cumulative') if not report['unknown_stack_ids'] else None,done=not qty,details=details,bazaar=r['name'] if act=='Purchase' else None,icon=shard_appearance(r,s),attribute_code=r['code'],shopping=shopping))
-            return section('Verified shard IDs · gross fusion or direct buy · shared Bazaar depth; Hunting Box not deducted.'+(' Unknown IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stats['maxed']} / {stats['catalog']}"),metric('Combined levels',f"{stats['total_levels']:,} / {stats['catalog']*10:,}"),metric('Priced upgrades',sum(r['cost'] is not None and not r['complete'] for r in result))],result,completion(stats['maxed'],stats['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
+            result_section=section('Verified shard IDs · gross fusion or direct buy · shared Bazaar depth; Hunting Box not deducted.'+(' Unknown IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stats['maxed']} / {stats['catalog']}"),metric('Combined levels',f"{stats['total_levels']:,} / {stats['catalog']*10:,}"),metric('Attributes left',stats['catalog']-stats['maxed'])],result,completion(stats['maxed'],stats['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
+            result_section['direct_rows']=direct
+            return result_section
         except Exception:pass
-    for r in report['rows']:
-        qty=r.get('to_max');lvl=r.get('level')
-        if lvl is None:continue
-        price=None
-        if qty and r['product_id'] in baz:
-            try:
-                depth=fusion.Book(baz[r['product_id']]['buy_summary']);price=depth.cost(qty)
-            except Exception:pass
-        pp=purchase(r['product_id'],r['name'],'bazaar',qty,r['rarity'],price,icon=shard_appearance(r,s),code=r['code']) if price is not None else None
-        result.append(row(r['product_id'],r['name'],r['rarity'],'Maxed'  if lvl==10 else 'Purchase' if price is not None else 'Unpriced',f"{lvl}/10 · {qty} needed",price,done=lvl==10,bazaar=r['name'] if price is not None else None,icon=shard_appearance(r,s),attribute_code=r['code'],shopping=[pp] if pp else []))
-    result.sort(key=lambda r:(r['complete'],r['cost'] is None,r['cost'] or 0))
-    return section('Direct-buy fallback · exact Bazaar order depth.'+(' Unknown shard IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stat['maxed']} / {stat['catalog']}"),metric('Mapped targets',stat['catalog']),metric('Priced upgrades',sum(r['cost'] is not None and not r['complete'] for r in result))],result,completion(stat['maxed'],stat['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
+    fallback=section('Direct-buy fallback · exact Bazaar order depth.'+(' Unknown shard IDs; incomplete totals.' if report['unknown_stack_ids'] or issues else ''),[metric('Maxed',f"{stat['maxed']} / {stat['catalog']}"),metric('Combined levels',f"{stat['total_levels']:,} / {stat['catalog']*10:,}" if stat['total_levels'] is not None else None),metric('Attributes left',stat['catalog']-stat['maxed'] if stat['maxed'] is not None else None)],direct,completion(stat['maxed'],stat['catalog'],'Mapped shards maxed') if not report['unknown_stack_ids'] and not issues else None)
+    fallback['direct_rows']=direct
+    return fallback
 def pet_plan(member,mode,s):
     data=pet_foundation.extract(member)
     if data['pets'] is None:return section('Pet API data unavailable.')
@@ -284,7 +331,7 @@ def pet_plan(member,mode,s):
     verified=set(targets)-pending
     note='Highest pet tier per family · lowest exact-rarity BIN · purchase-only.'
     if pending or data['invalid_records']:note+=' Some targets need metadata review.'
-    return section(note,[metric('Unique pets',f"{len(set(groups)&verified)} / {len(verified)}"),metric('Target rarity',f"{sum(r['complete'] for r in result)} / {len(verified)}"),metric('Priced upgrades',sum(r['cost'] is not None for r in result))],result,completion(sum(r['complete'] for r in result),len(verified),'Catalog top tiers owned') if not pending and not data['invalid_records'] else None)
+    return section(note,[metric('Unique pets',f"{len(set(groups)&verified)} / {len(verified)}"),metric('Target rarity',f"{sum(r['complete'] for r in result)} / {len(verified)}"),metric('Tiers remaining',len(verified)-sum(r['complete'] for r in result))],result,completion(sum(r['complete'] for r in result),len(verified),'Catalog top tiers owned') if not pending and not data['invalid_records'] else None)
 def profile_result(name,p,m,s):
     try:o=owned(m)
     except Exception:o=None
@@ -297,7 +344,7 @@ def profile_result(name,p,m,s):
     if p.get('game_mode','normal')!='normal':
         for section_name in ('accessories','attributes','pets'):
             sections[section_name]['note']=(sections[section_name]['note']+' Coin routes may not apply to this profile.')[:240]
-    return dict(schema=1,service_version='0.1.9',player=name,profile=p['cute_name'],mode=p.get('game_mode','normal'),refreshed_at=int(time.time()),sections=sections)
+    return dict(schema=1,service_version='0.1.11',player=name,profile=p['cute_name'],mode=p.get('game_mode','normal'),refreshed_at=int(time.time()),sections=sections)
 def update_items():
     items=get(API+'/resources/skyblock/items')['items']
     cat={x['id']:x for x in items if isinstance(x,dict) and isinstance(x.get('id'),str)}
@@ -394,7 +441,7 @@ def health():
     with LOCK:s=dict(STATE)
     now=time.time()
     def fresh(key,max_age):return 0<=now-s[key]<=max_age
-    return {'schema':1,'status':'ready','service_version':'0.1.9','pet_textures_ready':bool(s['pet_icons']),'shard_textures_ready':bool(SHARD_ICONS),'shard_texture_count':len(SHARD_ICONS),'catalog_ready':fresh('catalog_stamp',7200),
+    return {'schema':1,'status':'ready','service_version':'0.1.11','pet_textures_ready':bool(s['pet_icons']),'shard_textures_ready':bool(SHARD_ICONS),'shard_texture_count':len(SHARD_ICONS),'catalog_ready':fresh('catalog_stamp',7200),
         'families_ready':fresh('parents_stamp',7200),'pets_ready':fresh('pets_stamp',7200),'shards_ready':fresh('shards_stamp',7200),
         'market_ready':fresh('market_stamp',1200),'bazaar_ready':fresh('bazaar_stamp',600),
         'public_profiles_enabled':bool(KEY)}

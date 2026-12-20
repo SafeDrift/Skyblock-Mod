@@ -69,8 +69,13 @@ final class ShoppingList {
     int completed(){return state().completed;}
     private static String group(String section,TrackerData.Row row){return section+":"+row.id()+":"+row.action();}
     private static String key(String group,int index,TrackerData.Purchase p){return group+":"+index+":"+p.id()+":"+p.market();}
+    private boolean alternativeAlreadyQueued(String section,TrackerData.Row row){
+        if(!section.equals("attributes"))return false;
+        String prefix=section+":"+row.id()+":",requested=group(section,row);
+        return entries().stream().anyMatch(e->!e.done()&&e.group().startsWith(prefix)&&!e.group().equals(requested));
+    }
     int add(String section,TrackerData.Row row,long stamp){
-        if(scope==null||row.complete()||row.shopping().isEmpty())return 0;
+        if(scope==null||row.complete()||row.shopping().isEmpty()||alternativeAlreadyQueued(section,row))return 0;
         var entries=current();var group=group(section,row);var pending=new ArrayList<Entry>();int i=0;
         if(entries.isEmpty()){state().completed=0;state().completedKeys.clear();}
         for(var p:row.shopping()){
@@ -83,7 +88,7 @@ final class ShoppingList {
         return pending.size();
     }
     Entry single(String section,TrackerData.Row row,long stamp){
-        if(scope==null||row.complete()||row.shopping().size()!=1)return null;
+        if(scope==null||row.complete()||row.shopping().size()!=1||alternativeAlreadyQueued(section,row))return null;
         var p=row.shopping().getFirst();var group=group(section,row);
         return current().getOrDefault(key(group,0,p),new Entry(key(group,0,p),group,section,row.name(),p,stamp,p.quantity(),0));
     }

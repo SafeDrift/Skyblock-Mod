@@ -79,16 +79,8 @@ internal object PurchaseOverlay {
     }
     @JvmStatic fun tick(){
         queue.prune(System.currentTimeMillis())
-        val mc=Minecraft.getInstance()
-        if(mc.gui.screen() is ShoppingCursorScreen&&!queue.shown())mc.gui.screen()?.onClose()
     }
-    @JvmStatic fun openCursor(){
-        val mc=Minecraft.getInstance()
-        if(!eligible()||mc.gui.screen()!=null)return
-        if(!queue.shown()&&queue.remaining()>0)queue.showQueue()
-        if(queue.shown())mc.gui.setScreen(ShoppingCursorScreen())
-    }
-    private fun skip(screen:Screen):Boolean=screen is WorkspaceScreen||screen.title.string=="SafeDrift"
+    private fun skip(screen:Screen):Boolean=screen is WorkspaceScreen||screen.title.string=="The Safehouse"
     @JvmStatic fun install(){
         ScreenEvents.AFTER_INIT.register { _,s,_,_ ->
             ScreenEvents.afterExtract(s).register { screen,g,mx,my,_ ->
@@ -233,7 +225,7 @@ internal object PurchaseOverlay {
                 img("safedrift:logo-hd.png",className="purchase-logo")
                 div(className="purchase-grow"){
                     div(className="purchase-title"){+if(focus!=null)"Purchase guide" else "Shopping checklist"}
-                    div(className="purchase-eyebrow"){+if(ui.minimized)"${ui.products.count{!it.done()}} remaining" else "SAFEDRIFT · SHOPPING"}
+                    div(className="purchase-eyebrow"){+if(ui.minimized)"${ui.products.count{!it.done()}} remaining" else "THE SAFEHOUSE · SHOPPING"}
                 }
                 control("min",if(ui.minimized)"+" else "−",Action("min"),hover,press,"plain")
                 control("edit","☷",Action("edit"),hover,press,"plain")
@@ -290,7 +282,7 @@ internal object PurchaseOverlay {
                         div(className="purchase-grow"){div(className="purchase-muted"){+if(pending.any{it.partialPrice()})"Known subtotal" else if(pending.any{!ShoppingList.fresh(it.stamp(),System.currentTimeMillis()/1000)})"Cached estimate" else "Remaining estimate"};div(className="purchase-coin"){+TrackerData.coins(pending.sumOf{it.knownCost()})}}
                         control("next","Next ↗",Action("next"),hover,press,"primary")
                     }
-                    div(className="purchase-muted"){+"Drag title bar · Open chat or use cursor key"}
+                    div(className="purchase-muted"){+"Drag title bar · Open chat or inventory"}
                 }
             }
         }

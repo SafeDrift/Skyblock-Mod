@@ -20,7 +20,7 @@ final class WorkspaceScreen extends Screen {
     private boolean ownerPaired;
     private TrackerData.Row detail;
     private List<TrackerData.Row> visible=List.of();
-    WorkspaceScreen(){super(Component.literal("SafeDrift"));}
+    WorkspaceScreen(){super(Component.literal("The Safehouse"));}
     @Override public boolean isPauseScreen(){return false;}
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float d){}
     private boolean trackerTab(){return tab==Tab.ACCESSORIES||tab==Tab.ATTRIBUTES||tab==Tab.PETS;}
@@ -152,7 +152,7 @@ final class WorkspaceScreen extends Screen {
         txt(g,"SKYBLOCK WORKSPACE",16,19,MUTED,Math.max(0,side-20));
         txt(g,tab.label,left,11,TEXT,right-left-35);
         var tr=SafeDriftClient.tracker;var d=tr.data;
-        txt(g,"v0.1.10",8,viewHeight-15,MUTED,side-12);
+        txt(g,"v0.1.11",8,viewHeight-15,MUTED,side-12);
         if(tab==Tab.DEVELOPMENT){
             int cardW=Math.min(420,right-left);
             panel(g,left,39,cardW,Math.min(173,viewHeight-56));
@@ -186,7 +186,7 @@ final class WorkspaceScreen extends Screen {
                     panel(g,left,140,right-left,Math.min(62,Math.max(1,viewHeight-157)));
                     txt(g,"Your selected SkyBlock profile",left+8,148,TEXT,right-left-16);
                     wrapped(g,SafeDriftClient.config.serviceAvailable()
-                        ?"SafeDrift loads your profile automatically from your signed-in account."
+                        ?"The Safehouse loads your profile automatically from your signed-in account."
                         :"A future service-ready update will sync automatically. No player setup needed.",left+8,160,right-left-16,2,MUTED);
                     if(SafeDriftClient.config.syncAllowed()&&SafeDriftClient.hypixel(minecraft)&&viewHeight>=222)
                         txt(g,"Inventory items observed: "+SafeDriftClient.observed.count(),left+8,185,MUTED,right-left-16);

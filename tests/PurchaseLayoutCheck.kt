@@ -13,7 +13,7 @@ fun main(){
     }
     val fixture=component("QueueFixture"){
         div(id="shop-panel",className="purchase-panel reduced"){
-            div(id="shop-header",className="purchase-header"){div(className="purchase-logo"){};div(className="purchase-grow"){div(className="purchase-title"){+"Shopping checklist"};div(className="purchase-eyebrow"){+"SAFEDRIFT · SHOPPING"}}
+            div(id="shop-header",className="purchase-header"){div(className="purchase-logo"){};div(className="purchase-grow"){div(className="purchase-title"){+"Shopping checklist"};div(className="purchase-eyebrow"){+"THE SAFEHOUSE · SHOPPING"}}
                 button(id="min",className="purchase-btn plain"){+"−"};button(id="edit",className="purchase-btn plain"){+"☷"};button(id="close",className="purchase-btn plain"){+"×"}}
             div(className="purchase-content"){
                 div(className="purchase-progress"){div{div(className="purchase-title"){+"0 / 5"};div(className="purchase-muted"){+"Completed"}};div(className="purchase-track"){};span(className="purchase-eyebrow"){+"5 left"}}
@@ -30,7 +30,7 @@ fun main(){
                     }
                 }
                 div(className="purchase-summary"){div(className="purchase-grow"){div(className="purchase-muted"){+"Remaining estimate"};div(className="purchase-coin"){+"3.64m"}};button(id="next",className="purchase-btn primary"){+"Next ↗"}}
-                div(className="purchase-muted"){+"Drag title bar · Open chat or use cursor key"}
+                div(className="purchase-muted"){+"Drag title bar · Open chat or inventory"}
             }
         }
     }
@@ -57,5 +57,33 @@ fun main(){
     val c=ld.body.querySelector("#check")!!.getBoundingClientRect();val d=ld.body.querySelector("#detail")!!.getBoundingClientRect()
     check(c.width>=10f&&c.height>=10f&&c.x+c.width<=d.x+1&&d.width>100f)
     ld.unmount()
+    val cards=component("SafehouseStatsFixture"){
+        div(className="ledger-main",style="width:470px;"){
+            div(id="stats",className="stat-strip"){
+                listOf("Magical Power" to "1,567 / 1,794","Families owned" to "142 / 163","Recombs left" to "42","Enrichments left" to "18").forEachIndexed{i,(name,value)->
+                    button(id="stat$i",className="stat-card cyan"){span(className="stat-label"){+name};div(className="stat-number"){+value};div(className="stat-track"){div(className="stat-fill",style="width:65%;"){}}}
+                }
+            }
+            div(id="sort",className="sort-panel"){
+                div(className="sort-panel-head"){div(className="card-title"){+"Sort & Filter"};button(className="secondary"){+"Done ✓"}}
+                div(className="sort-panel-columns"){
+                    listOf("SORT BY","FILTER RESULTS","RARITY").forEachIndexed{i,label->
+                        div(id="group$i",className="sort-group"){
+                            div(className="eyebrow"){+label}
+                            repeat(7){button(className="sort-option"){span{+"□"};span{+"Filter option"}}}
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val sd=Document(measure,listOf(ua,css("/assets/safedrift/ui/workspace.css")));sd.render(VComponent(cards,Unit,null));sd.update(640f,360f)
+    fun sr(id:String)=sd.body.querySelector("#"+id)!!.getBoundingClientRect()
+    val strip=sr("stats");val sort=sr("sort")
+    check(strip.width>400f && sort.y>=strip.y+strip.height)
+    for(i in 0..3){val b=sr("stat$i");check(b.width>90f&&b.height>=42f&&b.x>=strip.x-1&&b.x+b.width<=strip.x+strip.width+1);if(i>0){val a=sr("stat${i-1}");check(a.x+a.width<=b.x+1)}}
+    for(i in 0..2){val b=sr("group$i");check(b.width>100&&b.x>=sort.x&&b.x+b.width<=sort.x+sort.width+1);if(i>0){val a=sr("group${i-1}");check(a.x+a.width<=b.x+1)}}
+    println("Native stat strip and filter layout passed: ${strip.width} × ${strip.height} GUI px")
+    sd.unmount()
     println("Native panel bounds, independent Purchase/Done/Remove and ledger checkbox targets passed")
 }

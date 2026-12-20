@@ -22,6 +22,9 @@ final class Config {
     int shoppingScale=100;
     boolean shoppingMinimized=false;
     boolean notifications=true, notificationSound=false, autoPurchaseDetection=true;
+    boolean includeFusing=true, prefillQuantity=true;
+    java.util.Map<String,String> trackerSort=new java.util.HashMap<>();
+    java.util.Map<String,java.util.Set<String>> trackerFilters=new java.util.HashMap<>();
     int notificationSeconds=4;
     String notificationCorner="TOP_RIGHT";
     int shoppingScale(){return Math.max(65,Math.min(140,shoppingScale));}
@@ -55,6 +58,8 @@ final class Config {
         Config c=null;
         try{if(json!=null)c=GSON.fromJson(json,Config.class);}catch(Exception ignored){}
         if(c==null)c=new Config();
+        if(c.trackerSort==null)c.trackerSort=new java.util.HashMap<>();
+        if(c.trackerFilters==null)c.trackerFilters=new java.util.HashMap<>();
         try{if(publishedEndpoint!=null&&!publishedEndpoint.isBlank())c.bundledEndpoint=validate(publishedEndpoint);}
         catch(Exception ignored){c.bundledEndpoint=null;}
         return c;

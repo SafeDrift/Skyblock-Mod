@@ -69,3 +69,6 @@ The exact shard code/product/name tuple selects a verified native icon (325 entr
 
 ### v0.1.9
 Rows optionally carry a validated `shopping` array containing product ID, market, name, quantity, rarity, exact auction ID when available, gross estimated cost and appearance. Unverified routes have no purchase plan. Fusion plans use exact ingredient quantities and shared executable depth quotes. This is read-only data; no buying or inventory operations exist on the backend. Compatible with previous clients (optional fields). Install with the same isolated deployment script.
+
+### v0.1.11
+Adds optional direct_rows for attributes and catalog progression cards under the unchanged schema 1 API. Client requests do not introduce new upstream polling. Enrichments/recombs count currently owned strongest family members, not unowned future targets. Unknown maximum or ownership is withheld. Reinstall using the existing service checkout's deploy/install.sh; configuration, tokens, port and systemd unit remain unchanged.

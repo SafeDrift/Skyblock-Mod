@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "safedrift",
   "version": "${version}",
-  "name": "SafeDrift",
+  "name": "The Safehouse",
   "description": "SafeDrift SkyBlock workspace and read-only progression trackers with a manual shopping assistant.",
   "environment": "client",
   "authors": ["SafeDrift"],

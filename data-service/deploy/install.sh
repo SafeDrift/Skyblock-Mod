@@ -3,7 +3,7 @@ set -euo pipefail
 # Run from the extracted data-service directory. All changes are confined to this service.
 [[ $EUID -eq 0 ]] || { echo "Run with sudo: sudo bash deploy/install.sh"; exit 1; }
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-version=0.1.9
+version=0.1.11
 unit=safedrift-mod.service
 base=/opt/safedrift-mod
 release="$base/releases/$version"

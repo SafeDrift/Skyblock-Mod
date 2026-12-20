@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.11 — The Safehouse
+- Original Server Manager emblem, native animated SVG navigation, refined header and borderless native item icons.
+- Colorful progress cards, catalog max MP, eligible owned recombs/enrichments remaining, hidden zero cards.
+- Persistent per-tracker sort/filter preferences, direct-only attribute plans and fusion toggle.
+- Rich hover previews, local matching Bazaar quantity prefill, removed cursor key.
+- Requires 0.1.11 isolated data-service update for full functionality; no changes to other services.
+- More layout and data tests; live Minecraft QA remains required.
+
 ## 0.1.10 — Interactive shopping window
 - Correct Minecraft 26.3 SDL left-click mapping and use actual native panel/button bounds, including chat, inventory and market menus.
 - Always-visible ledger selection checkboxes, selection count and Add to checklist action.
